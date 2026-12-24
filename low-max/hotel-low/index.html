@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nadir, a hotel on the sea floor</title>
+<meta name="description" content="Six glass rooms tethered to the sea floor, 1,140 metres down.">
+<style>
+:root{
+  --ink:#0a2a33; --deep:#05111c; --foam:#e6f1ea; --mist:#a9c6c6;
+  --lamp:#f3b455; --lamp-hi:#ffdf9b; --red:#f2603f;
+  --display:"Sitka Display","Iowan Old Style","Palatino Linotype",Palatino,serif;
+  --text:"Sitka Text","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --ui:Bahnschrift,"Avenir Next","Gill Sans",system-ui,sans-serif;
+  --pad:clamp(1.25rem,5vw,5rem);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;background:var(--deep)}
+body{font:1.0625rem/1.6 var(--text);color:var(--foam);overflow-x:hidden}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+h2,h3{font-family:var(--display);font-weight:400;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(2.7rem,6.4vw,6rem)}
+p{max-width:34rem;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.25em;text-decoration-thickness:1px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lamp-hi);outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.btn{display:inline-block;font:500 1rem/1 var(--ui);padding:1rem 1.5rem;border-radius:99px;border:1px solid transparent;
+  background:var(--lamp);color:#2a1604;text-decoration:none;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.btn:hover{background:var(--lamp-hi)}
+.btn.line{background:none;border-color:currentColor;color:var(--foam)}
+.btn.line:hover{background:var(--foam);color:var(--ink)}
+
+/* surface */
+.surface{position:relative;height:100vh;height:100svh;min-height:600px}
+.surface nav{display:flex;justify-content:flex-end;gap:clamp(1rem,2.5vw,2.25rem);padding:1.6rem var(--pad);font:1rem var(--ui);color:var(--ink)}
+.surface nav a{text-decoration:none;padding:.3rem 0}
+.surface nav a:hover{text-decoration:underline}
+.surface .intro{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(2rem,6vh,4rem);display:flex;flex-wrap:wrap;gap:1.5rem 3rem;align-items:end;justify-content:space-between}
+.surface .intro p{font:400 clamp(1.4rem,2.3vw,2.1rem)/1.25 var(--display);max-width:25em}
+.acts{display:flex;gap:.75rem;flex-wrap:wrap}
+
+/* descent */
+.stop{min-height:115vh;padding:0 var(--pad);display:flex;flex-direction:column;justify-content:center}
+.stop.r{align-items:flex-end}
+.stop>div{width:min(100%,40rem)}
+.stop p{margin-top:1.4rem;font-size:1.19rem}
+.stop h2{font-size:clamp(3.2rem,8.6vw,8.2rem)}
+#red{color:var(--red)}
+
+/* gauge */
+#gauge{position:fixed;z-index:5;right:1.4rem;top:14vh;height:72vh;width:1px;background:linear-gradient(#e6f1ea00,#e6f1ea77 12%,#e6f1ea77);opacity:0;transition:opacity .5s;pointer-events:none}
+#gauge.on{opacity:1}
+#cap{position:absolute;left:-7px;top:0;width:15px;height:21px;border-radius:8px;background:var(--lamp);box-shadow:0 0 22px 5px #f3b45566}
+#cap span{position:absolute;right:26px;top:-2px;white-space:nowrap;font:500 1.05rem/25px var(--ui);font-variant-numeric:tabular-nums}
+
+/* hotel */
+.hotel{position:relative;height:100vh;min-height:780px}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hotel .head,.hotel .room{position:absolute;left:var(--pad);width:min(31vw,27rem);z-index:1}
+.hotel .head{top:11%}
+.hotel .head h2{font-size:clamp(2.7rem,5vw,5rem)}
+.hotel .room{top:43%}
+.room h3{font-size:2.6rem;color:var(--lamp-hi)}
+.room .facts{font:1rem/1.4 var(--ui);color:var(--mist);margin:.5rem 0 .9rem}
+.room #r-text{min-height:6.4em}
+.room .acts{margin-top:1.1rem}
+.sphere{cursor:pointer;outline:none}
+.sphere .halo{opacity:.55;transition:opacity .5s}
+.sphere:hover .halo,.sphere[aria-pressed=true] .halo{opacity:1}
+.sphere .sel{opacity:0;transition:opacity .3s}
+.sphere[aria-pressed=true] .sel{opacity:.9}
+.sphere:focus-visible .sel{opacity:1;stroke-width:4}
+.sphere text{font:500 15px var(--ui);fill:var(--mist);text-anchor:middle}
+.sphere[aria-pressed=true] text{fill:var(--lamp-hi)}
+.lit{transition:opacity 1.6s ease}
+.bio{opacity:0;transition:opacity 2.4s ease 1s}
+.out .lit{opacity:.05}
+.out .sphere .halo{opacity:0!important}
+.out .bio{opacity:1}
+
+/* indoors */
+.inside{position:relative;background:var(--lamp);color:#2b1503;border-radius:50% 50% 0 0/16vw 16vw 0 0;padding:clamp(8rem,17vw,16rem) var(--pad) clamp(5rem,9vw,9rem)}
+.floor{background:#0b1419;margin-top:-1px;padding-top:7vw}
+.inside h2{max-width:11em}
+.inside ::selection{background:#2b1503;color:var(--lamp)}
+.eve{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(2.5rem,7vw,7rem);margin-top:clamp(3rem,6vw,5.5rem);align-items:start}
+.hours{list-style:none;padding:0}
+.hours li{display:grid;grid-template-columns:minmax(7rem,.55fr) 1fr;gap:1.5rem;padding:1.5rem 0;border-top:1px solid #2b150355}
+.hours time{font:400 clamp(2.4rem,4.4vw,4rem)/.95 var(--display);font-variant-numeric:lining-nums}
+.menu{background:#7c1f14;color:#ffe6c0;padding:clamp(2rem,3.6vw,3.5rem);border-radius:999px 999px 6px 6px;padding-top:clamp(6rem,10vw,9.5rem);text-align:center}
+.menu h3{font-size:clamp(2rem,3vw,2.8rem)}
+.menu p{margin:1rem auto 0;max-width:22em}
+.menu ul{list-style:none;padding:0;margin:2rem 0 0;font:400 1.35rem/1.3 var(--display)}
+.menu li{padding:.65rem 0}
+.asks{margin-top:clamp(5rem,9vw,8rem);display:grid;grid-template-columns:1fr 1.6fr;gap:2rem clamp(2.5rem,7vw,7rem)}
+.asks h2{font-size:clamp(2.4rem,4.4vw,4rem)}
+details{border-top:1px solid #2b150355}
+summary{cursor:pointer;list-style:none;padding:1.15rem 0;font:400 1.5rem/1.25 var(--display);display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--ui)}
+[open] summary::after{content:"\2212"}
+details p{padding-bottom:1.5rem}
+.inside :focus-visible{outline-color:#2b1503}
+
+/* reserve */
+.reserve{background:#0b1419;padding:clamp(5rem,9vw,9rem) var(--pad) 2rem}
+form{margin-top:3rem;font:400 clamp(1.6rem,3.3vw,3rem)/1.75 var(--display);max-width:26em}
+form select,form input{background:none;border:0;border-bottom:1px solid var(--lamp);color:var(--lamp-hi);border-radius:0;padding:0 .1em;color-scheme:dark;max-width:100%}
+form option{background:#0b1419;font-size:1rem}
+#nights{width:1.7em}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem 2rem;margin-top:1.8rem;font:1.1rem/1.5 var(--ui)}
+#done{margin-top:1.5rem;font:1.1rem/1.5 var(--ui);color:var(--lamp-hi);min-height:3em;max-width:38rem}
+footer{display:flex;flex-wrap:wrap;gap:.75rem 2rem;justify-content:space-between;margin-top:4rem;font:.95rem/1.5 var(--ui);color:var(--mist)}
+
+@media(max-width:860px){
+  .surface nav a:nth-child(2){display:none}
+  .stop{min-height:95vh;padding-right:6rem}
+  .hotel{height:auto;min-height:0;padding:14vh 0 0;display:flex;flex-direction:column}
+  .hotel .head,.hotel .room{position:static;width:auto;padding:0 var(--pad)}
+  .hotel .room{padding-top:1.5rem;padding-bottom:3rem;background:#0b1419;margin-top:-1px}
+  #scene{position:relative;inset:auto;height:600px}
+  .floor{margin-top:0}
+  .eve,.asks{grid-template-columns:1fr}
+  .hours li{grid-template-columns:6.2rem 1fr;gap:1rem}
+  #gauge{right:1rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<div id="gauge" aria-hidden="true"><div id="cap"><span id="m">0 m</span></div></div>
+
+<header class="surface" id="top">
+  <nav aria-label="Main"><a href="#rooms">Rooms</a><a href="#evening">Evenings</a><a href="#asks">Questions</a><a href="#reserve">Reserve</a></nav>
+  <h1 class="sr">Nadir, a hotel on the sea floor</h1>
+  <div class="intro">
+    <p>A hotel of six glass rooms, tethered to the sea floor 1,140 metres below this line.</p>
+    <div class="acts"><a class="btn" href="#reserve">Reserve a room</a><a class="btn line" href="#descent">Go down</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="stop" id="descent" data-depth="10">
+    <div><h2><span id="red">Red</span> goes first.</h2>
+    <p>Ten metres down, the water has already swallowed it. The capsule takes fifty-two minutes to reach us, and the colours leave one at a time. Wear a red scarf and watch it turn grey in your lap.</p></div>
+  </section>
+  <section class="stop r" data-depth="200">
+    <div><h2>Then the day does.</h2>
+    <p>Around two hundred metres, sunlight gives out. Your pilot switches off the cabin lamp here, so you can see the last of the blue before it closes overhead.</p></div>
+  </section>
+  <section class="stop" data-depth="700">
+    <div><h2>Then something glows.</h2>
+    <p>Most of the animals at this depth make their own light. They use it to hunt, to hide and to find each other. For the next twenty minutes they are the only thing outside the window.</p></div>
+  </section>
+
+  <section class="hotel" id="rooms" data-depth="1140">
+    <div class="head"><h2>Then you see our lamps.</h2></div>
+    <svg id="scene" role="group" aria-label="The hotel: six glowing glass rooms floating on tethers above the sea floor. Choose one to read about it."></svg>
+    <div class="room">
+      <div aria-live="polite"><h3 id="r-name"></h3><p class="facts" id="r-facts"></p><p id="r-text"></p></div>
+      <div class="acts"><a class="btn" id="r-book" href="#reserve"></a><button class="btn line" id="lights" aria-pressed="false">Put the lights out</button></div>
+    </div>
+  </section>
+
+  <div class="floor"><section class="inside" id="evening">
+    <h2>There is no sunset here, so we keep our own hours.</h2>
+    <div class="eve">
+      <ol class="hours">
+        <li><time>18:30</time><p>The last capsule docks. Someone takes your coat, and someone else hands you soup.</p></li>
+        <li><time>19:30</time><p>Dinner, at one long table under the main dome. With every room full, that makes thirteen guests.</p></li>
+        <li><time>22:00</time><p>Every lamp in the hotel goes out for twenty minutes. Sit by the glass. What was keeping its distance comes closer.</p></li>
+        <li><time>07:00</time><p>We make a morning. The lamps rise over forty minutes, from ember to noon, and the bread comes out.</p></li>
+      </ol>
+      <div class="menu">
+        <h3>We don't eat the neighbours</h3>
+        <p>Nothing on the table comes from the sea. It all rides down with you.</p>
+        <ul><li>Celeriac baked in salt</li><li>Barley, brown butter, hazelnut</li><li>Lamb shoulder, preserved lemon</li><li>Poached pear, black bread ice cream</li></ul>
+      </div>
+    </div>
+    <div class="asks" id="asks">
+      <h2>Before you come down</h2>
+      <div>
+        <details open><summary>Will I feel the pressure?</summary><p>No. The sea outside presses about 115 times harder than the air at the surface, but the glass carries all of it. Inside, the air is the air you left, so there is no decompression on the way home.</p></details>
+        <details><summary>Can I leave early?</summary><p>Yes, at any hour. A capsule is always docked with a pilot on call, and the surface is fifty-two minutes away.</p></details>
+        <details><summary>Is there a signal?</summary><p>There is one telephone, at the front desk, on a cable to the shore. The rooms have none.</p></details>
+        <details><summary>What should I pack?</summary><p>One soft bag, up to twelve kilos. Bring a jumper, thick socks and something red.</p></details>
+      </div>
+    </div>
+  </section></div>
+</main>
+
+<section class="reserve" id="reserve">
+  <h2>We'll leave a lamp on.</h2>
+  <form id="form">
+    I'd like <label class="sr" for="room">Room</label><select id="room"></select>
+    for <label class="sr" for="nights">Nights</label><input id="nights" type="number" min="1" max="14" value="2" required> <span id="nw">nights</span>,
+    going down on <label class="sr" for="date">Arrival date</label><input id="date" type="date" required>
+    <div class="sum"><button class="btn">Hold this room</button><span id="total"></span></div>
+  </form>
+  <p id="done" role="status"></p>
+  <footer><span>Nadir is an imagined hotel. No rooms are really for sale.</span><a href="#top">Back to the surface</a></footer>
+</section>
+
+<script>
+const $=s=>document.querySelector(s), TAU=Math.PI*2, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- rooms ---------- */
+const rooms=[
+ {n:'Taper',m:4,g:1,p:640,d:[.47,.53,.64],s:[.15,.44,.72],t:'The smallest room, for one. A narrow bed, a reading lamp, and glass close enough to touch on every side.',i:'read'},
+ {n:'Wick',m:5,g:2,p:820,d:[.555,.27,.78],s:[.27,.17,.8],t:'High on its tether, so it sways a little. Guests say they sleep better here than they have in years.',i:'bed'},
+ {n:'Ember',m:5,g:2,p:860,d:[.625,.57,.8],s:[.42,.54,.8],t:'A deep copper bath stands in the middle of the floor, with the whole dark sea around it.',i:'bath'},
+ {n:'Pharos',m:8,g:4,p:1680,d:[.725,.29,1.3],s:[.64,.2,1.2],t:'The largest and the brightest, with two floors and a table for four. Its lamp is the first one you see from the capsule.',i:'table'},
+ {n:'Davy',m:4,g:2,p:780,d:[.79,.6,.74],s:[.72,.52,.74],t:'Closest to the sea floor. Crabs walk under the window at night, and there is a low chair for watching them.',i:'read'},
+ {n:'Argand',m:6,g:2,p:1120,d:[.875,.4,.95],s:[.845,.35,.8],t:'Faces away from the other rooms, into open water. There is a telescope, and a notebook of what earlier guests saw.',i:'scope'}];
+let cur=3, out=false;
+const euro=n=>'€'+n.toLocaleString('en-GB');
+const NS='http://www.w3.org/2000/svg', scene=$('#scene');
+const art={
+ bed:'<path d="M-.62.45V.02h.07v.2H.5q.12 0 .12.12V.45z"/><path d="M-.5.2q0-.1.12-.1h.16q.1 0 .1.1z" fill="#fff0cc"/><circle cx="-.3" cy=".07" r=".075"/><path d="M-.1.22Q.2.02.5.22z"/>',
+ read:'<path d="M-.45.45V-.02q0-.08.08-.08t.08.08V.22H.12V.45H.05V.32H-.38V.45z"/><circle cx="-.16" cy="-.17" r=".085"/><path d="M-.27-.06q.12-.06.2.02l.04.18H.16V.45H.08V.24H-.26z"/><path d="M.02-.02l.16-.05v.13l-.16.05z" fill="#fff0cc"/><path d="M.42.45V-.3h.03V.45zM.3-.26L.37-.44H.5L.57-.26z"/>',
+ bath:'<path d="M-.5.12H.5Q.48.4.28.4H-.28Q-.48.4-.5.12zM-.3.38h.07v.07H-.3zM.23.38H.3v.07H.23z"/><circle cx="-.28" cy="-.02" r=".085"/><path d="M-.38.14q.02-.1.12-.1t.12.1zM.2.13L.3-.02.4.13z"/>',
+ table:'<path d="M-.68-.1H.68v.035H-.68z"/><path d="M-.5-.1V-.32h.04v.1H.05q.06 0 .06.06v.06z"/><path d="M.4-.1V-.45h.16v.35zM.2-.1h.14v-.24H.2z"/><path d="M-.32.2H.32v.04H.03V.45H-.03V.24H-.32z"/><circle cx="-.42" cy=".05" r=".06"/><path d="M-.5.45V.2q0-.08.08-.08t.08.08v.08h.1V.45h-.05V.34h-.12V.45z"/><circle cx=".42" cy=".05" r=".06"/><path d="M.5.45V.2Q.5.12.42.12T.34.2v.08h-.1V.45h.05V.34h.12V.45z"/>',
+ scope:'<path d="M-.1-.05L.42-.32.47-.23-.05.04zM.14-.13h.05l.16.58H.29L.17.05.04.45h-.06z"/><circle cx="-.25" cy="-.1" r=".085"/><path d="M-.36.45V.08q0-.08.1-.08T-.15.08V.45h-.07V.25h-.05v.2z"/><path d="M-.66.45V-.06h.18V.45z"/>'};
+let sph=[], SW,SH;
+function dune(y,a,k,p){let d=`M0 ${SH+2}`;for(let x=0;x<=SW+20;x+=20)d+=`L${x} ${(y+Math.sin(x*k+p)*a+Math.sin(x*k*2.7+p*2)*a*.35).toFixed(1)}`;return d+`V${SH+2}z`}
+function build(){
+  SW=scene.clientWidth;SH=scene.clientHeight;const small=innerWidth<=860;
+  scene.setAttribute('viewBox',`0 0 ${SW} ${SH}`);
+  const R=small?Math.min(SW*.112,60):Math.min(SW*.054,SH*.105), hx=SW*(small?.52:.69), sy=SH*.885, hw=small?SW*.32:Math.min(SW*.17,270), hh=hw*.36;
+  let h=`<defs>
+  <radialGradient id="wall" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff0c4"/><stop offset=".4" stop-color="#ffc768"/><stop offset="1" stop-color="#b3591c"/></radialGradient>
+  <radialGradient id="halo"><stop offset=".25" stop-color="#ffb950" stop-opacity=".5"/><stop offset=".55" stop-color="#f39b3a" stop-opacity=".14"/><stop offset="1" stop-color="#f39b3a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="silt" x2="0" y2="1"><stop offset="0" stop-color="#1d2a2c"/><stop offset="1" stop-color="#0b1419"/></linearGradient>
+  <clipPath id="ball"><circle r="1"/></clipPath></defs>
+  <path d="${dune(SH*.8,16,.006,1)}" fill="#081a25"/>
+  <path d="${dune(SH*.85,12,.009,4)}" fill="#0b1f29"/>`;
+  // sponge and coral silhouettes
+  for(let i=0;i<(small?7:18);i++){const x=(i+.5)/(small?7:18)*SW+Math.sin(i*9)*22,H=24+Math.abs(Math.sin(i*4.3))*52;
+    if(Math.abs(x-hx)<hw*1.25)continue;let br='',dots='';
+    for(let j=1;j<7;j++){const y=sy-H*j/7,w=H*.24*(1-j/9);br+=`M${x} ${y+6}q${-w*.6} -2 ${-w} ${-w*.8}M${x} ${y+6}q${w*.6} -2 ${w} ${-w*.8}`;dots+=`<circle cx="${x-w}" cy="${y+6-w*.8}" r="1.8"/><circle cx="${x+w}" cy="${y+6-w*.8}" r="1.8"/>`}
+    h+=`<path d="M${x} ${sy+14}V${sy-H}${br}" stroke="#14313a" stroke-width="2.5" fill="none" stroke-linecap="round"/><g class="bio" fill="${i%3?'#6ff0e0':'#8fb4ff'}">${dots}</g>`}
+  h+=`<g id="ties" fill="none" stroke="#7d7355" stroke-width="1.6">${rooms.map(()=>'<path/>').join('')}</g>`;
+  // main house
+  h+=`<g class="lit"><ellipse cx="${hx}" cy="${sy}" rx="${hw*2.6}" ry="${hh*2.2}" fill="url(#halo)"/></g>
+  <path d="M${hx-hw} ${sy+20}V${sy-hh*.35}Q${hx-hw*.8} ${sy-hh*1.25} ${hx} ${sy-hh*1.3}T${hx+hw} ${sy-hh*.35}V${sy+20}z" fill="#2a2418" stroke="#8d7443" stroke-width="1.5"/>
+  <path d="M${hx-hw*.93} ${sy-hh*.47}H${hx+hw*.93}" stroke="#8d7443" stroke-width="1.5"/><g class="lit" fill="url(#wall)">`;
+  for(let i=-4;i<=4;i++){const w=hw*.075,x=hx+i*hw*.2,t=sy-hh*.22;h+=`<path d="M${x-w} ${sy+20}V${t}a${w} ${w} 0 0 1 ${2*w} 0V${sy+20}z"/>`}
+  for(let i=-2;i<=2;i++)h+=`<circle cx="${hx+i*hw*.24}" cy="${sy-hh*(.86-Math.abs(i)*.045)}" r="${hw*.05}"/>`;
+  h+=`</g><path d="${dune(SH*.905,7,.011,2)}" fill="url(#silt)"/><g class="lit"><ellipse cx="${hx}" cy="${SH*.925}" rx="${hw*1.5}" ry="${SH*.045}" fill="url(#halo)" opacity=".7"/></g>`;
+  rooms.forEach((r,i)=>{const [x,y,k]=small?r.s:r.d,q=R*k;
+    h+=`<g class="sphere" tabindex="0" role="button" data-i="${i}" aria-label="${r.n}, ${r.m} metres across, sleeps ${r.g}">
+    <circle class="halo" r="${q*2.5}" fill="url(#halo)" pointer-events="none"/>
+    <g transform="scale(${q})"><circle r="1" fill="#0c2029"/><g class="lit" clip-path="url(#ball)"><circle r="1" fill="url(#wall)"/>
+      <path d="M-1 .45H1V1H-1z" fill="#6b3212"/><path d="M-.012-1h.024v.38h-.024zM-.13-.52q.02-.12.13-.12t.13.12z" fill="#4a230c"/>
+      <g fill="#4a230c">${art[r.i]}</g></g>
+      <g fill="none" stroke="#d3a65a" stroke-width=".022"><ellipse rx=".5" ry="1" opacity=".5"/><path d="M-.9-.43Q0-.25.9-.43" opacity=".5"/><circle r="1" stroke-width=".05"/></g>
+      <path d="M-.8-.28A.85.85 0 0 1-.3-.79" stroke="#fff" stroke-width=".05" stroke-linecap="round" fill="none" opacity=".55"/>
+      <path d="M-.2.98h.4l-.07.16h-.26z" fill="#b48c49"/></g>
+    <circle class="sel" r="${q+8}" fill="none" stroke="#ffdf9b" stroke-width="1.5"/>
+    <text y="${-q-17}">${r.n}</text></g>`;
+    r.q=q;r.x=x*SW;r.y=y*SH});
+  scene.innerHTML=h;
+  const ties=scene.querySelectorAll('#ties path');
+  sph=[...scene.querySelectorAll('.sphere')].map((g,i)=>({g,tie:ties[i],r:rooms[i],ax:hx+(i-2.5)*hw*.28,ay:sy-hh*.95}));
+  sway(0);pick(cur);
+}
+function sway(t){sph.forEach(({g,tie,r,ax,ay},i)=>{
+  const x=r.x+Math.sin(t*.42+i*1.7)*7,y=r.y+Math.sin(t*.6+i*2.3)*4;
+  g.setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+  const b=y+r.q*1.1;tie.setAttribute('d',`M${x} ${b}C${x} ${mix(b,ay,.6)} ${ax} ${mix(b,ay,.45)} ${ax} ${ay}`)})}
+function pick(i){cur=i;const r=rooms[i];
+  $('#r-name').textContent=r.n;$('#r-facts').textContent=`${r.m} metres across, sleeps ${r.g}, ${euro(r.p)} a night`;
+  $('#r-text').textContent=r.t;$('#r-book').textContent='Reserve '+r.n;$('#room').value=i;
+  sph.forEach((s,j)=>s.g.setAttribute('aria-pressed',j===i));total()}
+scene.addEventListener('click',e=>{const g=e.target.closest('.sphere');if(g)pick(+g.dataset.i)});
+scene.addEventListener('keydown',e=>{const g=e.target.closest('.sphere');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});
+$('#lights').onclick=e=>{out=!out;$('#rooms').classList.toggle('out',out);e.target.setAttribute('aria-pressed',out);e.target.textContent=out?'Bring the lamps up':'Put the lights out';if(still){dark=+out;draw(0)}};
+
+/* ---------- booking ---------- */
+$('#room').innerHTML=rooms.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('#date').min=iso(new Date(Date.now()+864e5));$('#date').value=iso(new Date(Date.now()+30*864e5));
+function total(){const n=+$('#nights').value||0;$('#nw').textContent=n===1?'night':'nights';
+  $('#total').textContent=n?`${euro(rooms[cur].p*n)}, with dinner, breakfast and the capsule both ways`:'';$('#done').textContent=''}
+$('#room').onchange=e=>pick(+e.target.value);$('#nights').oninput=$('#date').oninput=total;
+$('#form').onsubmit=e=>{e.preventDefault();const n=+$('#nights').value,d=new Date($('#date').value+'T12:00');
+  $('#done').textContent=`${rooms[cur].n} would be yours for ${n} ${n===1?'night':'nights'} from ${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}, if we were real. Nothing has been booked or sent.`};
+
+/* ---------- the sea ---------- */
+const cv=$('#sea'),c=cv.getContext('2d');let W,H,D,marks=[],nameInk,nameFoam,nb,dark=0,fishY,jellyY;
+const water=[[0,43,134,134],[10,26,110,118],[60,17,84,101],[200,10,53,76],[700,6,27,45],[1140,4,15,25]];
+function colour(d){let i=0;while(i<water.length-2&&d>water[i+1][0])i++;const a=water[i],b=water[i+1],t=clamp((d-a[0])/(b[0]-a[0]));return `rgb(${[1,2,3].map(k=>Math.round(mix(a[k],b[k],t)))})`}
+function depthAt(s){if(s<=0)return 0;for(let i=1;i<marks.length;i++)if(s<marks[i][0]){const a=marks[i-1],b=marks[i];return mix(a[1],b[1],(s-a[0])/(b[0]-a[0]))}return 1140}
+function nameLayer(col){const o=document.createElement('canvas');o.width=W*D;o.height=nb.h*D;const x=o.getContext('2d');x.scale(D,D);x.font=nb.f;x.fillStyle=col;x.textAlign='left';x.textBaseline='alphabetic';x.fillText('NADIR',nb.x,nb.base);return o}
+function size(){
+  W=document.documentElement.clientWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;
+  const fam=getComputedStyle(document.documentElement).getPropertyValue('--display');
+  c.font=`400 100px ${fam}`;let m=c.measureText('NADIR');const full=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,cap=m.actualBoundingBoxAscent;
+  const pad=clamp(W*.05,20,80),k=Math.min((W-2*pad)/full,H*.46/cap);
+  nb={f:`400 ${100*k}px ${fam}`,cap:cap*k,h:cap*k+40,base:cap*k+20,x:(W-full*k)/2+m.actualBoundingBoxLeft*k};
+  nameInk=nameLayer('#0a2a33');nameFoam=nameLayer('#e6f1ea');
+  marks=[[0,0]];document.querySelectorAll('[data-depth]').forEach(e=>{const r=e.getBoundingClientRect(),y=r.top+scrollY;marks.push([e.id==='rooms'?y:y+r.height/2-H/2,+e.dataset.depth])});
+  const s=document.querySelectorAll('.stop');const mid=e=>{const r=e.getBoundingClientRect();return r.top+scrollY+r.height/2};fishY=mid(s[0]);jellyY=mid(s[2]);
+}
+const rnd=(a=1,b=0)=>b+Math.random()*(a-b);
+const snow=Array.from({length:170},()=>({x:rnd(),y:rnd(),z:rnd(1,.25),p:rnd(TAU)}));
+const motes=Array.from({length:120},()=>({x:rnd(),y:rnd(),p:rnd(TAU),s:rnd(1.4,.4),c:rnd()<.7?'111,240,224':'143,180,255'}));
+const fish=Array.from({length:64},()=>{const a=rnd(TAU),r=Math.sqrt(rnd());return{x:Math.cos(a)*r,y:Math.sin(a)*r,p:rnd(TAU),s:rnd(1.25,.7)}});
+const wave=(x,t)=>Math.sin(x*.006+t*.9)*6+Math.sin(x*.013-t*1.3)*3+Math.sin(x*.027+t*2)*1.2;
+
+function jelly(x,y,r,t,a){
+  const p=Math.sin(t*1.5),w=r*(1+p*.1),h=r*(.95-p*.12);c.save();c.translate(x,y);c.globalCompositeOperation='lighter';
+  let g=c.createRadialGradient(0,0,0,0,0,r*2.8);g.addColorStop(0,`rgba(120,190,255,${.2*a})`);g.addColorStop(1,'rgba(120,190,255,0)');c.fillStyle=g;c.fillRect(-r*3,-r*3,r*6,r*6);
+  c.lineWidth=1.3;for(let i=0;i<13;i++){const u=i/6-1,L=r*(2.4+Math.sin(i*5)*.9);c.strokeStyle=`rgba(170,215,255,${.34*a})`;c.beginPath();c.moveTo(u*w*.88,h*.12);
+    for(let s=1;s<=14;s++){const q=s/14;c.lineTo(u*w*(.88-q*.3)+Math.sin(t*1.3-q*5+i)*r*.17*q,h*.12+q*L)}c.stroke()}
+  for(let i=-1;i<=1;i++){c.strokeStyle=`rgba(255,190,205,${.3*a})`;c.lineWidth=r*.09;c.beginPath();c.moveTo(i*r*.2,0);for(let s=1;s<=12;s++){const q=s/12;c.lineTo(i*r*.2+Math.sin(t*1.5-q*6+i*2)*r*.15*q,q*r*1.7)}c.stroke()}
+  c.beginPath();c.moveTo(-w,h*.15);c.bezierCurveTo(-w,-h*1.15,w,-h*1.15,w,h*.15);for(let i=0;i<8;i++){const x0=w-(i+1)*w/4;c.quadraticCurveTo(x0+w/8,h*.32,x0,h*.15)}
+  g=c.createRadialGradient(0,-h*.2,r*.1,0,-h*.2,r*1.1);g.addColorStop(0,`rgba(130,180,255,${.12*a})`);g.addColorStop(1,`rgba(175,225,255,${.5*a})`);c.fillStyle=g;c.fill();
+  c.strokeStyle=`rgba(215,240,255,${.6*a})`;c.lineWidth=1.2;c.stroke();
+  c.strokeStyle=`rgba(255,205,220,${.45*a})`;for(let i=-2;i<=2;i++){c.beginPath();c.ellipse(i*w*.2,-h*(.36-Math.abs(i)*.05),w*.13,h*.2,i*.22,Math.PI*.95,TAU*1.025);c.stroke()}
+  c.restore()}
+
+function draw(t){
+  const s=scrollY,d=depthAt(s),sc=(W<=860?.42:.47),wl=H*sc-s;
+  c.setTransform(D,0,0,D,0,0);
+  const seaPath=()=>{c.beginPath();c.moveTo(0,H+2);for(let x=0;x<=W+12;x+=12)c.lineTo(x,wl+wave(x,t));c.lineTo(W,H+2);c.closePath()};
+  const under=wl<-20,sx=W*.735,sr=Math.min(W*.13,H*.2);
+  if(!under){
+    let g=c.createLinearGradient(0,-s,0,wl+10);g.addColorStop(0,'#a9cdcb');g.addColorStop(.55,'#e9dcc0');g.addColorStop(1,'#ffc995');c.fillStyle=g;c.fillRect(0,0,W,H);
+    g=c.createRadialGradient(sx,wl,sr*.8,sx,wl,sr*3.2);g.addColorStop(0,'rgba(255,170,110,.65)');g.addColorStop(1,'rgba(255,170,110,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.fillStyle='#f2603f';c.beginPath();c.arc(sx,wl-sr*.12,sr,0,TAU);c.fill();
+    c.drawImage(nameInk,0,wl+nb.cap/2-nb.base,W,nb.h);
+    c.save();seaPath();c.clip()}
+  let g=c.createLinearGradient(0,Math.max(0,wl),0,H);
+  if(!under){g.addColorStop(0,colour(0));g.addColorStop(1,colour(d+14))}else{g.addColorStop(0,colour(Math.max(0,d-(d<200?8:70))));g.addColorStop(1,colour(d+(d<200?30:110)))}
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  // light shafts
+  const ray=clamp(1-d/190);
+  if(ray>0){c.save();c.globalCompositeOperation='lighter';const top=Math.max(wl,-40);
+    for(let i=0;i<9;i++){const a=(.07+.055*Math.sin(t*.35+i*2.1))*ray,x=W*(i/8.5)+Math.sin(t*.13+i)*40,w=W*(.02+.025*((i*7)%4)/3),L=H*1.15;for(let j=0;j<7;j++){const e=1-j*.13;
+      g=c.createLinearGradient(0,top,0,top+L);g.addColorStop(0,`rgba(205,255,225,${a*.24})`);g.addColorStop(1,'rgba(205,255,225,0)');c.fillStyle=g;
+      c.beginPath();c.moveTo(x-w*1.3*e,top);c.lineTo(x+w*1.3*e,top);c.lineTo(x+w*4*e-W*.14,top+L);c.lineTo(x-w*4*e-W*.14,top+L);c.fill()}}c.restore()}
+  if(!under){ // sun's reflection, then the drowned half of the name, bent row by row
+    for(let y=0;y<sr*1.7;y+=6){const q=y/(sr*1.7),hw=sr*(1-q*.75)*(.8+.2*Math.sin(y*.3-t*2.4));c.fillStyle=`rgba(255,130,85,${.62*(1-q)**1.5})`;c.fillRect(sx-hw+Math.sin(y*.11+t*1.7)*12*q,wl+y,hw*2,3.6)}
+    const ny=wl+nb.cap/2-nb.base,st=2;
+    for(let y=Math.max(0,Math.floor(wl-ny-14));y<nb.h;y+=st){const q=Math.max(0,ny+y-wl),off=(Math.sin(y*.055-t*1.8)*.6+Math.sin(y*.12+t*1.1)*.4)*Math.min(15,2+q*.11)*Math.min(1,W/900);
+      c.drawImage(nameFoam,0,y*D,W*D,st*D,off,ny+y,W,st+.4)}
+    c.restore();
+    c.strokeStyle='rgba(255,246,225,.85)';c.lineWidth=2;c.beginPath();for(let x=0;x<=W+12;x+=12)c.lineTo(x,wl+wave(x,t));c.stroke()}
+  // school of fish
+  const fy=fishY-s;
+  if(fy>-H*.8&&fy<H*1.8){const big=W>860,cx=W*(big?.76:.6)+Math.sin(t*.16)*W*.07,cy=fy+(big?0:-H*.31)+Math.cos(t*.21)*20,rx=big?W*.17:W*.3,ry=big?H*.24:H*.1;
+    fish.forEach(f=>{const a=t*.32,x=cx+(f.x+Math.sin(a+f.p)*.14)*rx,y=cy+(f.y+Math.sin(f.x*3+t*.7)*.2)*ry,l=(big?13:8)*f.s,w=Math.sin(t*7+f.p)*l*.22,flash=.45+.45*Math.sin(f.x*4-t*.9);
+      if(!under&&y<wl+14)return;
+      c.fillStyle=`rgba(${mix(10,226,flash)|0},${mix(66,246,flash)|0},${mix(80,236,flash)|0},.85)`;c.beginPath();c.moveTo(x-l,y);c.quadraticCurveTo(x,y-l*.48,x+l*.7,y);c.lineTo(x+l*1.2,y-l*.36+w);c.lineTo(x+l*1.05,y+w*.5);c.lineTo(x+l*1.2,y+l*.36+w);c.lineTo(x+l*.7,y);c.quadraticCurveTo(x,y+l*.48,x-l,y);c.fill()})}
+  // jellyfish, drifting at their own rate
+  const jy=jellyY-s;
+  if(jy>-H*1.4&&jy<H*2){const b=W>860,k=Math.min(W,H)/800;
+    jelly(W*(b?.77:.72)+Math.sin(t*.2)*20,jy+(b?-H*.08:-H*.35)+Math.sin(t*.4)*16,(b?105:62)*k,t,1);
+    jelly(W*(b?.58:.25)+Math.sin(t*.23+2)*16,H/2+(jy-H/2)*.75-H*(b?.3:.4),42*k,t+1.4,.6);
+    jelly(W*(b?.92:.55)+Math.sin(t*.17+4)*14,H/2+(jy-H/2)*.6+H*.3,34*k,t+3,.45)}
+  // marine snow
+  const sn=clamp(d/120)*.55;
+  if(sn>.01)snow.forEach(p=>{const y=((p.y*H+t*9*p.z-s*p.z*.55)%H+H)%H,x=p.x*W+Math.sin(t*.3+p.p)*14;c.fillStyle=`rgba(205,226,224,${sn*p.z*(1-dark*.7)})`;c.beginPath();c.arc(x,y,p.z*1.6,0,TAU);c.fill()});
+  // lights out
+  if(dark>.01&&d>900){c.save();c.globalCompositeOperation='lighter';
+    motes.forEach(p=>{const a=dark*Math.max(0,Math.sin(t*.8+p.p))**3,x=p.x*W+Math.sin(t*.2+p.p)*30,y=p.y*H+Math.cos(t*.17+p.p)*20;
+      c.fillStyle=`rgba(${p.c},${a*.16})`;c.beginPath();c.arc(x,y,p.s*7,0,TAU);c.fill();c.fillStyle=`rgba(${p.c},${a})`;c.beginPath();c.arc(x,y,p.s*1.7,0,TAU);c.fill()});
+    const big=W>860,n=big?130:64,hd=(big?W*.44:-W*.1)+Math.sin(t*.09)*W*.05; // siphonophore: one long animal, drawn in its own lights
+    for(let i=0;i<n;i++){const q=i/n,x=hd+q*W*(big?.62:1.2),y=H*.44+Math.sin(q*7-t*.42)*H*.16*(.4+q*.6)+Math.sin(q*15+t*.3)*H*.03-s+marks[4][0],a=dark*(.35+.65*Math.max(0,Math.sin(q*22-t*2.6))),r=mix(3.4,1.1,q);
+      c.fillStyle=`rgba(90,205,255,${a*.14})`;c.beginPath();c.arc(x,y,r*5,0,TAU);c.fill();c.fillStyle=`rgba(190,246,255,${a})`;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+      if(i%3===0){c.strokeStyle=`rgba(110,215,255,${a*.35})`;c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y+18,x+Math.sin(t+i)*9,y+(26+14*Math.sin(i))*(1-q*.5));c.stroke()}}
+    c.restore()}
+  // gauge and the fading red
+  $('#gauge').classList.toggle('on',s>H*.55&&s<marks[4][0]+(W>860?H*.45:-H*.1));
+  $('#cap').style.top=clamp(s/marks[4][0])*100+'%';$('#m').textContent=Math.round(d).toLocaleString('en-GB')+' m';
+  const f=clamp((d-6.5)/5);$('#red').style.color=`rgb(${mix(255,136,f)|0},${mix(112,158,f)|0},${mix(80,160,f)|0})`;
+}
+let last=0,T=0;
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;T+=dt;dark+=((out?1:0)-dark)*Math.min(1,dt*1.1);
+  if(scrollY<$('#evening').offsetTop+H*.3)draw(T);
+  if(scrollY>marks[4][0]-H&&scrollY<marks[4][0]+H*1.3)sway(T);requestAnimationFrame(loop)}
+function reset(){build();size();draw(T)}
+let lw=0,lh=0;function onsize(){if(innerWidth===lw&&Math.abs(innerHeight-lh)<120&&innerWidth<=860)return;lw=innerWidth;lh=innerHeight;reset()}
+addEventListener('resize',onsize);onsize();document.fonts&&document.fonts.ready.then(reset);
+if(still)addEventListener('scroll',()=>draw(0),{passive:true});else requestAnimationFrame(loop);
+</script>
+</body>
+</html>
