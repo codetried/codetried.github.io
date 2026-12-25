@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d1440">
+<title>Nom Nom Neko</title>
+<style>
+  :root { --ink:#2b1833; --cream:#fff4e0; --red:#ef4b4b; --gold:#ffc94a; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; overflow:hidden; background:#1d1440; }
+  body { font-family:ui-rounded,"Hiragino Maru Gothic ProN","Arial Rounded MT Bold","Nunito","Trebuchet MS",sans-serif;
+    color:var(--cream); user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding:max(9vh,20px) 20px 20px; text-align:center; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .25s,visibility .25s; }
+  .screen.on { opacity:1; visibility:visible; }
+  .screen.on button { pointer-events:auto; }
+  h1 { font-size:clamp(44px,min(13vw,15vh),124px); line-height:.9; font-weight:900; letter-spacing:-.02em; color:var(--cream);
+    -webkit-text-stroke:.14em var(--ink); paint-order:stroke fill; filter:drop-shadow(0 .07em 0 var(--ink)); }
+  h1 span { display:inline-block; animation:bob 2.2s ease-in-out infinite; }
+  h1 span:nth-child(2) { color:#ff9a76; animation-delay:.18s; }
+  h1 span:nth-child(3) { color:var(--gold); animation-delay:.36s; }
+  @keyframes bob { 50% { transform:translateY(-.07em) rotate(-2deg); } }
+  .how { margin:clamp(12px,3vh,26px) 0; font-size:clamp(15px,2.4vh,20px); line-height:1.55; font-weight:700; text-shadow:0 2px 0 var(--ink),0 0 14px #1d1440; max-width:38em; text-wrap:balance; }
+  .how b { color:var(--gold); } .how i { color:#a5ec6d; font-style:normal; }
+  .btn { font:inherit; font-weight:900; font-size:clamp(20px,3.4vh,28px); color:#fff; background:var(--red); border:4px solid var(--ink);
+    border-radius:999px; padding:.5em 1.5em; cursor:pointer; box-shadow:0 6px 0 var(--ink); transition:transform .08s,box-shadow .08s,background .15s; }
+  .btn:hover { background:#ff6058; } .btn:active { transform:translateY(5px); box-shadow:0 1px 0 var(--ink); }
+  button:focus-visible { outline:4px solid var(--gold); outline-offset:3px; }
+  .card { background:var(--cream); color:var(--ink); border:5px solid var(--ink); border-radius:30px; padding:clamp(14px,3vh,28px) clamp(22px,5vw,44px);
+    box-shadow:0 9px 0 var(--ink); width:min(400px,100%); }
+  .screen.on .card { animation:pop .45s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes pop { from { transform:scale(.6) translateY(40px); } }
+  .rank { font-weight:900; font-size:clamp(20px,3.6vh,28px); color:#d23a3f; }
+  .big { font-weight:900; font-size:clamp(46px,10vh,84px); line-height:1.05; font-variant-numeric:tabular-nums; }
+  .best { font-weight:800; margin-bottom:.8em; }
+  .stats { display:flex; justify-content:space-around; border-top:3px dashed #d9bfa5; padding:.8em 0 1em; font-size:14px; font-weight:700; }
+  .stats b { display:block; font-size:24px; font-weight:900; }
+  #tools { position:fixed; top:max(14px,env(safe-area-inset-top)); right:14px; display:flex; gap:8px; }
+  #tools button { width:46px; height:46px; border-radius:50%; border:3px solid var(--ink); background:var(--cream); cursor:pointer; padding:9px; box-shadow:0 3px 0 var(--ink); }
+  #tools svg { display:block; width:100%; height:100%; fill:var(--ink); stroke:var(--ink); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion:reduce) { h1 span,.card { animation:none !important; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game: move the cat to catch falling sushi"></canvas>
+
+<div class="screen on" id="menu">
+  <h1><span>Nom</span> <span>Nom</span> <span>Neko</span></h1>
+  <p class="how" id="how"></p>
+  <button class="btn" id="play">Play</button>
+</div>
+<div class="screen" id="paused">
+  <h1><span>Cat nap</span></h1>
+  <p class="how">The sushi is waiting in the air.</p>
+  <button class="btn" id="resume">Keep eating</button>
+</div>
+<div class="screen" id="over">
+  <div class="card">
+    <div class="rank" id="rank"></div>
+    <div class="big" id="final">0</div>
+    <div class="best" id="best"></div>
+    <div class="stats"><div><b id="sEat">0</b>eaten</div><div><b id="sCombo">0</b>best streak</div><div><b id="sAir">0</b>air catches</div></div>
+    <button class="btn" id="again">Eat again</button>
+  </div>
+</div>
+<div id="tools">
+  <button id="bPause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke-width="5"/></svg></button>
+  <button id="bMute" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="waves" d="M17 9q2 3 0 6M20 6q4 6 0 12" fill="none"/><path id="cross" d="M17 9l5 6M22 9l-5 6" fill="none"/></svg></button>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const TAU = Math.PI * 2, INK = '#2b1833';
+const FONT = 'ui-rounded,"Hiragino Maru Gothic ProN","Arial Rounded MT Bold","Nunito","Trebuchet MS",sans-serif';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touchy = matchMedia('(pointer:coarse)').matches;
+
+/* ---------- View: the world is about 720 units tall, width follows the window ---------- */
+let W = 1280, H = 720, S = 1, floorY = 610, left = 0, right = 1280, bg = null;
+function resize() {
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = Math.min(devicePixelRatio || 1, 2);
+  const oldMid = (left + right) / 2;
+  H = 720; W = H * w / h;
+  if (W < 420) { W = 420; H = W * h / w; }
+  S = w / W * dpr;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  floorY = H - 104;
+  const field = Math.min(W, 920);
+  left = (W - field) / 2 + 60; right = (W + field) / 2 - 60;
+  const shift = (left + right) / 2 - oldMid;
+  cat.x = clamp(cat.x + shift, left, right); cat.tx = clamp(cat.tx + shift, left, right);
+  for (const o of items) o.x = clamp(o.x + shift, left, right);
+  for (const q of queue) q.x = clamp(q.x + shift, left, right);
+  paintBackground();
+}
+
+/* ---------- Sound: everything is synthesised ---------- */
+let AC = null, master, noiseBuf, muted = false, nextNote = 0, step = 0;
+let store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+muted = store.get('neko-mute') === '1';
+function audioOn() {
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    AC = new C(); master = AC.createGain(); master.gain.value = muted ? 0 : .5;
+    const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, vol, type = 'sine', at = 0) {
+  if (!AC) return;
+  const t = Math.max(AC.currentTime, at || 0), o = AC.createOscillator(), a = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(vol, t + .008); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(a); a.connect(master); o.start(t); o.stop(t + dur + .02);
+}
+function hiss(freq, dur, vol, at = 0, type = 'bandpass') {
+  if (!AC) return;
+  const t = Math.max(AC.currentTime, at || 0), n = AC.createBufferSource(), f = AC.createBiquadFilter(), a = AC.createGain();
+  n.buffer = noiseBuf; f.type = type; f.frequency.value = freq; a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  n.connect(f); f.connect(a); a.connect(master); n.start(t, Math.random() * .5); n.stop(t + dur);
+}
+function meow(pitch, sad) {
+  if (!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), a = AC.createGain(), d = sad ? .6 : .38;
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(pitch * .8, t); o.frequency.linearRampToValueAtTime(pitch * 1.2, t + d * .3); o.frequency.linearRampToValueAtTime(pitch * (sad ? .5 : .85), t + d);
+  f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1900, t + d * .35); f.frequency.linearRampToValueAtTime(650, t + d);
+  a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(.4, t + .05); a.gain.linearRampToValueAtTime(.0001, t + d);
+  o.connect(f); f.connect(a); a.connect(master); o.start(t); o.stop(t + d + .02);
+}
+const SCALE = [0, 2, 4, 7, 9], hz = n => 440 * 2 ** (n / 12);
+const penta = i => hz(-9 + SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5));
+const TUNE = [5, -1, 7, 8, -1, 7, 5, -1, 4, -1, 5, 7, -1, 4, 2, -1, 3, -1, 5, 6, -1, 8, 7, -1, 5, 7, -1, 4, 5, -1, -1, -1];
+const BASS = [0, 0, -2, -2, -1, -1, 0, 0];
+function music() {
+  if (!AC || AC.state !== 'running') return;
+  if (nextNote < AC.currentTime - .2) nextNote = AC.currentTime + .05;
+  while (nextNote < AC.currentTime + .12) {
+    const n = step % 32, hot = game.fever > 0, len = 60 / (hot ? 156 : 112 + Math.min(game.level, 8) * 3) / 2;
+    if (game.state !== 'paused') {
+      if (TUNE[n] >= 0) tone(penta(TUNE[n] + (hot ? 5 : 0)), penta(TUNE[n] + (hot ? 5 : 0)), .28, .1, 'triangle', nextNote);
+      if (n % 2 === 0) { const b = penta(BASS[n >> 2] - 5); tone(b, b, .2, .2, 'triangle', nextNote); }
+      if (n % 4 === 0) tone(130, 45, .12, .3, 'sine', nextNote);
+      if (n % 4 === 2 || hot) hiss(7000, .04, .06, nextNote, 'highpass');
+    }
+    nextNote += len; step++;
+  }
+}
+function showMute() { $('waves').style.display = muted ? 'none' : ''; $('cross').style.display = muted ? '' : 'none'; }
+function toggleMute() { muted = !muted; store.set('neko-mute', muted ? '1' : '0'); audioOn(); if (AC) master.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, .02); showMute(); }
+
+/* ---------- State ---------- */
+const FOOD = ['salmon', 'tuna', 'tamago', 'ebi', 'maki', 'onigiri'];
+const LIVES = 3, FEVER_LEN = 7;
+let best = +store.get('neko-best') || 0;
+const game = { state: 'menu', t: 0, level: 0, score: 0, shown: 0, lives: LIVES, combo: 0, maxCombo: 0, eaten: 0, air: 0, meter: 0, fever: 0, glow: 0, shake: 0, stop: 0, flash: 0, bump: 0, wait: .6, overT: 0, beat: false };
+const cat = { x: 640, tx: 640, vx: 0, y: 0, vy: 0, air: false, open: 0, chew: 0, happy: 0, hurt: 0, fire: 0, squash: 0, sv: 0, lean: 0, fat: 0, lookX: 0, lookY: 0, blink: 2, face: 1, sad: false, step: 0 };
+let items = [], queue = [], bits = [], pops = [], time = 0, lastX = 640;
+const petals = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.6, 1.3), p: rnd(0, TAU), v: rnd(.03, .07) }));
+const keys = { l: false, r: false };
+
+function start() {
+  audioOn();
+  Object.assign(game, { state: 'play', t: 0, level: 0, score: 0, shown: 0, lives: LIVES, combo: 0, maxCombo: 0, eaten: 0, air: 0, meter: 0, fever: 0, shake: 0, stop: 0, flash: 0, wait: .7, beat: false });
+  Object.assign(cat, { hurt: 0, fire: 0, fat: 0, sad: false, chew: 0, happy: .8, tx: cat.x });
+  items = []; queue = []; pops = []; lastX = cat.x; keys.l = keys.r = false;
+  screen(null); meow(620);
+}
+function screen(id) {
+  for (const s of ['menu', 'paused', 'over']) $(s).classList.toggle('on', s === id);
+  $('bPause').hidden = id !== null;
+  if (document.activeElement) document.activeElement.blur();
+}
+function pause(on) {
+  if (on && game.state === 'play') { game.state = 'paused'; screen('paused'); }
+  else if (!on && game.state === 'paused') { audioOn(); game.state = 'play'; screen(null); }
+}
+const RANKS = [[0, 'Hungry Kitten'], [500, 'Alley Snacker'], [1500, 'Sushi Apprentice'], [4000, 'Counter Regular'], [9000, 'Sushi Samurai'], [18000, 'Omakase Master'], [32000, 'Legendary Neko']];
+function gameOver() {
+  game.state = 'over'; game.overT = 0; game.fever = 0; cat.sad = true; queue = [];
+  const record = game.score > best;
+  if (record) { best = game.score; store.set('neko-best', best); }
+  $('rank').textContent = RANKS.filter(r => game.score >= r[0]).pop()[1];
+  $('final').textContent = game.score.toLocaleString('en');
+  $('best').textContent = record ? 'New best!' : 'Best ' + best.toLocaleString('en');
+  $('sEat').textContent = game.eaten; $('sCombo').textContent = game.maxCombo; $('sAir').textContent = game.air;
+  meow(430, true);
+  setTimeout(() => { if (game.state === 'over') screen('over'); }, 900);
+}
+
+/* ---------- Spawning: small patterns that a cat can always reach ---------- */
+const fallSpeed = () => 205 + Math.min(game.level, 14) * 17;
+function plan() {
+  const L = game.level, hot = game.fever > 0, wide = right - left;
+  const q = (t, x, kind) => { x = clamp(x, left, right); queue.push({ t, x, kind }); if (kind !== 'wasabi') lastX = x; };
+  const gap = Math.max(.36, .82 - L * .036), hop = Math.min(wide * .55, 330);
+  const next = () => { let x = lastX + rnd(-hop, hop); if (x < left || x > right) x = lastX - (x - lastX); return clamp(x, left, right); };
+  if (hot) {
+    const c = rnd(left + wide * .25, right - wide * .25), a = Math.min(wide * .25, 170), d = pick([-1, 1]);
+    for (let i = 0; i < 8; i++) q(i * .14, c + Math.sin(i / 7 * Math.PI * 2) * a * d, pick(FOOD));
+    game.wait = 1.15; return;
+  }
+  const r = Math.random();
+  if (game.lives < LIVES && Math.random() < .07) { q(0, next(), 'milk'); game.wait = gap; return; }
+  if (Math.random() < .035 && L > 0) { q(0, next(), 'gold'); game.wait = gap; return; }
+  if (L >= 1 && r < .2) {            // a neat row of one kind
+    const x = next(), d = x > (left + right) / 2 ? -1 : 1, k = pick(FOOD), n = 3 + Math.min(3, L >> 1);
+    for (let i = 0; i < n; i++) q(i * .24, x + d * i * 52, k);
+    game.wait = n * .24 + gap;
+  } else if (L >= 1 && r < .3 + Math.min(L, 9) * .035) {  // wasabi beside a treat
+    const x = next(), side = x > (left + right) / 2 ? -1 : 1;
+    q(0, x, pick(FOOD)); q(rnd(0, .1), x + side * rnd(125, 175), 'wasabi');
+    if (L >= 5 && Math.random() < .5) q(gap * .9, x + side * rnd(260, 320), pick(FOOD));
+    game.wait = gap * (L >= 5 ? 1.9 : 1.25);
+  } else { q(0, next(), pick(FOOD)); game.wait = gap; }
+}
+function spawn(q) {
+  items.push({ x: q.x, y: -45, kind: q.kind, vy: fallSpeed() * (game.fever > 0 ? 1.25 : q.kind === 'gold' ? 1.25 : 1), r: rnd(-.25, .25), w: rnd(0, TAU), free: game.fever > 0 || game.state !== 'play' });
+}
+
+/* ---------- Particles ---------- */
+function burst(x, y, n, colors, force = 260, kind = 'dot') {
+  for (let i = 0; i < n && bits.length < 320; i++) { const a = rnd(0, TAU), v = rnd(.3, 1) * force; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - force * .35, l: rnd(.35, .75), m: .75, s: rnd(3, 7), c: pick(colors), k: kind, r: rnd(0, TAU) }); }
+}
+function say(x, y, text, color, size = 26) { pops.push({ x: clamp(x, 90, W - 90), y, text, color, size, t: 0 }); }
+
+/* ---------- Eating, missing, jumping ---------- */
+const COLORS = { salmon: ['#ff8f5a', '#fff'], tuna: ['#e2405a', '#fff'], tamago: ['#ffd34f', '#fff'], ebi: ['#ff9d6e', '#fff'], maki: ['#33506b', '#fff', '#ff8f5a'], onigiri: ['#fff', '#33506b'], gold: ['#ffd84a', '#fff6c2', '#ffae1f'], milk: ['#fff', '#9fdcff'], wasabi: ['#8edb4f', '#5aa832'] };
+const mult = () => Math.min(5, 1 + Math.floor(game.combo / 8));
+function eat(o) {
+  const live = game.state === 'play', mx = cat.x, my = floorY + cat.y - 78;
+  burst(o.x, o.y, o.kind === 'gold' ? 26 : 10, COLORS[o.kind]);
+  cat.sv += 5;
+  if (o.kind === 'wasabi') {
+    cat.fire = 1.1; cat.hurt = 1.1; cat.happy = 0; hiss(900, .5, .5); tone(300, 70, .4, .3, 'sawtooth');
+    if (live) { say(mx, my - 80, 'Hot!', '#b6f27a', 38); loseLife(); }
+    return;
+  }
+  cat.chew = .42; cat.happy = .5;
+  if (!live) return;
+  if (o.kind === 'milk') { game.lives = Math.min(LIVES, game.lives + 1); say(mx, my - 80, '+1 life', '#bfe9ff', 32); [0, 4, 7].forEach((n, i) => tone(hz(n), hz(n), .2, .25, 'triangle', AC ? AC.currentTime + i * .08 : 0)); return; }
+  game.combo++; game.eaten++; game.maxCombo = Math.max(game.maxCombo, game.combo);
+  cat.fat = Math.min(1, game.eaten / 110);
+  const air = cat.y < -34, m = mult();
+  const pts = (o.kind === 'gold' ? 50 : 10) * m * (air ? 2 : 1) * (game.fever > 0 ? 2 : 1);
+  game.score += pts; game.bump = 1; if (air) game.air++;
+  say(o.x, my - 62, (air ? 'Air! +' : '+') + pts, air ? '#9fe8ff' : o.kind === 'gold' ? '#ffd84a' : '#fff4e0', air || o.kind === 'gold' ? 32 : 25);
+  const f = penta(5 + Math.min(game.combo - 1, 14) % 15);
+  tone(f, f * 1.02, .16, .3, 'triangle'); tone(f * 2, f * 2, .1, .1); hiss(2400, .05, .25);
+  if (o.kind === 'gold') for (let i = 0; i < 5; i++) tone(penta(9 + i), penta(9 + i), .15, .18, 'triangle', AC ? AC.currentTime + i * .05 : 0);
+  if (game.combo % 8 === 0 && game.combo <= 32) { say(mx, my - 112, 'x' + mult() + ' points', '#ffc94a', 38); meow(700); }
+  if (!game.beat && best > 0 && game.score > best) { game.beat = true; say(W / 2, H * .36, 'New best!', '#ffc94a', 48); }
+  if (game.fever <= 0) { game.meter += o.kind === 'gold' ? .5 : .055; if (game.meter >= 1) startFever(); }
+}
+function startFever() {
+  game.meter = 1; game.fever = FEVER_LEN; queue = []; game.wait = .35; game.flash = .6; game.stop = calm ? 0 : .12;
+  for (const o of items) { o.free = true; if (o.kind === 'wasabi') { burst(o.x, o.y, 8, COLORS.wasabi); o.kind = pick(FOOD); } }
+  say(W / 2, H * .36, 'Sushi frenzy!', '#ffe27a', 62); meow(880);
+  for (let i = 0; i < 8; i++) tone(penta(5 + i), penta(5 + i), .2, .2, 'square', AC ? AC.currentTime + i * .045 : 0);
+}
+function loseLife() {
+  game.lives--; game.combo = 0; game.meter = Math.max(0, game.meter - .2);
+  game.shake = calm ? 0 : 1; game.stop = calm ? 0 : .07;
+  if (game.lives <= 0) gameOver();
+}
+function miss(o) {
+  burst(o.x, floorY, 8, COLORS[o.kind], 170);
+  if (o.kind === 'wasabi' || o.kind === 'milk' || o.kind === 'gold' || o.free || game.state !== 'play') { hiss(500, .08, game.state === 'play' ? .15 : 0.001); return; }
+  say(o.x, floorY - 46, 'Dropped!', '#ff9b9b', 28); tone(220, 90, .25, .35, 'square'); cat.hurt = .6; cat.happy = 0; loseLife();
+}
+function jump() {
+  if (game.state !== 'play' || cat.air) return;
+  cat.air = true; cat.vy = -800; cat.sv -= 7; tone(300, 720, .16, .2); burst(cat.x, floorY, 6, ['#f6d9b0'], 130);
+}
+
+/* ---------- Update ---------- */
+function update(dt) {
+  time += dt;
+  const live = game.state === 'play', demo = game.state === 'menu';
+  if (live) {
+    game.t += dt; game.level = Math.floor(game.t / 9);
+    if (game.fever > 0) { game.fever -= dt; game.meter = Math.max(0, game.fever / FEVER_LEN); if (game.fever <= 0) { game.fever = 0; game.meter = 0; game.wait = .7; queue = []; } }
+  } else if (demo) game.level = 1;
+  else game.overT += dt;
+  if (live || demo) {
+    for (const q of queue) q.t -= dt;
+    queue = queue.filter(q => q.t > 0 || (spawn(q), false));
+    game.wait -= dt; if (game.wait <= 0) plan();
+  }
+
+  // Cat movement
+  if (demo) {
+    let t = null; for (const o of items) if (o.kind !== 'wasabi' && o.y < floorY - 60 && (!t || o.y > t.y)) t = o;
+    if (t) cat.tx = t.x;
+    for (const o of items) if (o.kind === 'wasabi' && o.y > floorY - 260 && Math.abs(o.x - cat.tx) < 95) cat.tx = o.x + (cat.tx < o.x ? -105 : 105);
+  }
+  const dir = keys.r - keys.l; let want;
+  if (game.state === 'over') want = 0;
+  else if (dir) { want = dir * 760; cat.tx = cat.x; }
+  else want = clamp((cat.tx - cat.x) * 15, -1250, 1250);
+  cat.vx = lerp(cat.vx, want, ease(dir || want === 0 ? 16 : 34, dt));
+  cat.x += cat.vx * dt; if (dir) cat.tx = cat.x;
+  if (cat.x < left || cat.x > right) { cat.x = clamp(cat.x, left, right); cat.vx = 0; }
+  cat.step += Math.abs(cat.vx) * dt * .045;
+  if (Math.abs(cat.vx) > 60) cat.face = Math.sign(cat.vx);
+  cat.lean = lerp(cat.lean, clamp(cat.vx / 3400, -.24, .24), ease(12, dt));
+  if (cat.air) { cat.vy += 2150 * dt; cat.y += cat.vy * dt; if (cat.y >= 0) { cat.y = 0; cat.vy = 0; cat.air = false; cat.sv += 7; burst(cat.x, floorY, 6, ['#f6d9b0'], 130); } }
+  cat.sv += (-cat.squash * 380 - cat.sv * 17) * dt; cat.squash = clamp(cat.squash + cat.sv * dt, -.3, .3);
+  for (const k of ['chew', 'happy', 'hurt', 'fire']) cat[k] = Math.max(0, cat[k] - dt);
+  cat.blink -= dt; if (cat.blink < -.13) cat.blink = rnd(1.5, 4.5);
+  if (cat.fire > .25) { const s = cat.face; bits.push({ x: cat.x + s * 34, y: floorY + cat.y - 50, vx: s * rnd(260, 500), vy: rnd(-90, 20), l: .45, m: .45, s: rnd(9, 17), c: pick(['#ff5a2a', '#ffb02e', '#ffe27a']), k: 'fire', r: 0 }); }
+
+  // Falling things
+  const my = floorY + cat.y - 74, reach = 60 + cat.fat * 12; let near = null, nd = 1e9;
+  items = items.filter(o => {
+    o.w += dt * 3; o.y += o.vy * dt;
+    if (game.state === 'over') { o.y += o.vy * dt; return o.y < floorY - 10 || (burst(o.x, floorY, 6, COLORS[o.kind], 150), false); }
+    const bad = o.kind === 'wasabi', dx = o.x - cat.x, dy = o.y - my;
+    if (game.fever > 0 && !bad && Math.abs(dx) < 210 && dy > -260 && dy < 40) o.x -= dx * ease(7, dt);
+    if (!bad) { const d = Math.hypot(dx, dy); if (d < nd) { nd = d; near = o; } }
+    if (Math.abs(dx) < (bad ? 40 : reach) && Math.abs(dy) < (bad ? 34 : 46)) { eat(o); return false; }
+    if (o.y > floorY - 16) { miss(o); return false; }
+    if (o.kind === 'gold' && Math.random() < dt * 24) bits.push({ x: o.x + rnd(-28, 28), y: o.y - 10, vx: 0, vy: -20, l: .5, m: .5, s: rnd(4, 8), c: '#ffe27a', k: 'star', r: 0 });
+    return true;
+  });
+  const lx = near ? clamp((near.x - cat.x) / 160, -1, 1) : 0, ly = near ? clamp((near.y - my) / 220, -1, .5) : 0;
+  cat.lookX = lerp(cat.lookX, lx, ease(12, dt)); cat.lookY = lerp(cat.lookY, ly, ease(12, dt));
+  cat.open = lerp(cat.open, near && nd < 190 && cat.chew < .2 ? 1 : 0, ease(20, dt));
+
+  // Effects
+  for (const b of bits) { b.l -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === 'dot') b.vy += 700 * dt; b.r += dt * 4; }
+  bits = bits.filter(b => b.l > 0);
+  for (const p of pops) { p.t += dt; p.y -= 55 * dt * (1 - p.t * .7); } pops = pops.filter(p => p.t < 1.05);
+  for (const p of petals) { p.y += p.v * dt; p.p += dt; p.x += (Math.sin(p.p) * .012 - .012) * dt; if (p.y > 1.03) { p.y = -.03; p.x = Math.random() * 1.1; } if (p.x < -.03) p.x = 1.03; }
+  game.shake = Math.max(0, game.shake - dt * 3); game.flash = Math.max(0, game.flash - dt * 1.6); game.bump = Math.max(0, game.bump - dt * 6);
+  game.glow = lerp(game.glow, game.fever > 0 ? 1 : 0, ease(6, dt)); game.shown = game.score - game.shown < 1 ? game.score : lerp(game.shown, game.score, ease(16, dt));
+}
+
+/* ---------- Drawing helpers ---------- */
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function el(c, x, y, rx, ry, a = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); }
+function ink(c, fill, lw = 4) { c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round'; c.stroke(); } }
+function star(c, x, y, r, rot = 0) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = rot + i * TAU / 8, q = i % 2 ? r * .35 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); }
+function words(text, x, y, size, fill, align = 'center', edge = 7) { g.font = `900 ${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = edge; g.strokeStyle = INK; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y); }
+
+/* ---------- Background, painted once per window size ---------- */
+function paintBackground() {
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const c = bg.getContext('2d'); c.scale(S, S);
+  let seed = 11; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let s = c.createLinearGradient(0, 0, 0, floorY);
+  s.addColorStop(0, '#1d1440'); s.addColorStop(.42, '#573079'); s.addColorStop(.72, '#c95a86'); s.addColorStop(1, '#ffae73');
+  c.fillStyle = s; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < W / 11; i++) { c.globalAlpha = .25 + R() * .7; c.fillStyle = '#fff3d6'; el(c, R() * W, R() * H * .45, .7 + R() * 1.3, .7 + R() * 1.3); c.fill(); }
+  c.globalAlpha = 1;
+  // Moon
+  const mx = W * .74, my = H * .27, mr = Math.min(86, W * .13);
+  s = c.createRadialGradient(mx, my, mr * .8, mx, my, mr * 3.2); s.addColorStop(0, 'rgba(255,226,170,.5)'); s.addColorStop(1, 'rgba(255,200,170,0)');
+  c.fillStyle = s; c.fillRect(0, 0, W, H);
+  el(c, mx, my, mr, mr); c.fillStyle = '#ffedc4'; c.fill(); c.fillStyle = '#f7d9a4';
+  for (const [a, b, r] of [[-.35, -.2, .2], [.3, .25, .27], [.1, -.5, .12], [-.3, .45, .13]]) { el(c, mx + a * mr, my + b * mr, r * mr, r * mr); c.fill(); }
+  // Clouds
+  c.fillStyle = 'rgba(255,190,190,.2)';
+  for (let i = 0; i < 6; i++) { const x = R() * W, y = H * (.2 + R() * .3), w = 90 + R() * 130; rr(c, x - w / 2, y, w, 14, 7); c.fill(); rr(c, x - w * .2, y - 13, w * .6, 14, 7); c.fill(); }
+  // Mountain
+  const fx = W * .33, fy = floorY - 300, fw = 400;
+  c.beginPath(); c.moveTo(fx - fw, floorY); c.quadraticCurveTo(fx - 130, floorY - 120, fx - 44, fy); c.quadraticCurveTo(fx, fy + 10, fx + 44, fy); c.quadraticCurveTo(fx + 130, floorY - 120, fx + fw, floorY);
+  s = c.createLinearGradient(0, fy, 0, floorY); s.addColorStop(0, '#6b4391'); s.addColorStop(1, '#d9719099'); c.fillStyle = s; c.fill();
+  c.beginPath(); c.moveTo(fx - 44, fy); c.quadraticCurveTo(fx, fy + 10, fx + 44, fy); c.lineTo(fx + 84, fy + 84); c.lineTo(fx + 52, fy + 62); c.lineTo(fx + 30, fy + 100); c.lineTo(fx + 4, fy + 64); c.lineTo(fx - 26, fy + 96); c.lineTo(fx - 48, fy + 60); c.lineTo(fx - 84, fy + 84); c.closePath(); c.fillStyle = '#ffe9e4'; c.fill();
+  // Hills
+  c.fillStyle = '#7d3f78'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, floorY - 82 - Math.sin(x * .009 + 1) * 26 - Math.sin(x * .023) * 9); c.lineTo(W, H); c.fill();
+  // Pagoda
+  const px = W * .88; c.fillStyle = '#4b2560';
+  for (let i = 0; i < 4; i++) { const y = floorY - 96 - i * 46, w = 72 - i * 11; c.fillRect(px - w * .55, y, w * 1.1, 46); c.beginPath(); c.moveTo(px - w - 14, y + 4); c.quadraticCurveTo(px - w * .6, y - 5, px - w * .5, y - 20); c.lineTo(px + w * .5, y - 20); c.quadraticCurveTo(px + w * .6, y - 5, px + w + 14, y + 4); c.fill(); }
+  c.fillRect(px - 2.5, floorY - 300, 5, 60); c.fillStyle = '#ffcf70'; for (let i = 0; i < 4; i++) for (const d of [-1, 0, 1]) c.fillRect(px + d * (17 - i * 2) - 4, floorY - 84 - i * 46, 8, 15);
+  // Town
+  for (let x = -20; x < W + 20;) {
+    const w = 62 + R() * 62, h = 40 + R() * 52, y = floorY - h;
+    c.fillStyle = '#38194f'; c.fillRect(x, y, w, h + 10);
+    c.beginPath(); c.moveTo(x - 13, y + 5); c.quadraticCurveTo(x + 6, y - 3, x + 14, y - 21); c.lineTo(x + w - 14, y - 21); c.quadraticCurveTo(x + w - 6, y - 3, x + w + 13, y + 5); c.closePath(); c.fillStyle = '#2a123e'; c.fill();
+    for (let a = x + 12; a < x + w - 16; a += 21) if (R() < .72) { c.fillStyle = R() < .6 ? '#ffc964' : '#ff9a62'; rr(c, a, y + 15, 13, 16, 2); c.fill(); c.fillStyle = '#38194f'; c.fillRect(a + 5.7, y + 15, 1.6, 16); }
+    x += w + 3;
+  }
+  // Counter: wood on top, wave pattern in front
+  s = c.createLinearGradient(0, floorY - 8, 0, floorY + 30); s.addColorStop(0, '#f3b873'); s.addColorStop(1, '#cf7f45');
+  c.fillStyle = s; c.fillRect(0, floorY - 10, W, 40); c.fillStyle = '#ffd79a'; c.fillRect(0, floorY - 10, W, 5);
+  c.strokeStyle = 'rgba(120,55,30,.35)'; c.lineWidth = 2; for (let i = 0; i < W / 60; i++) { const x = R() * W, y = floorY + R() * 22; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40 + R() * 70, y); c.stroke(); }
+  c.fillStyle = '#23305e'; c.fillRect(0, floorY + 30, W, H);
+  c.save(); c.beginPath(); c.rect(0, floorY + 34, W, H); c.clip();
+  for (let row = 0; row < 8; row++) for (let x = (row % 2) * 27 - 27; x < W + 54; x += 54) for (const [r, col] of [[27, '#e9d9b8'], [24.5, '#2c3c73'], [17, '#e9d9b8'], [14.5, '#2c3c73'], [7, '#e9d9b8']]) { el(c, x, floorY + 64 + row * 14, r, r); c.fillStyle = col; c.globalAlpha = r === 24.5 || r === 14.5 ? 1 : .6; c.fill(); }
+  c.restore(); c.globalAlpha = 1;
+  c.fillStyle = INK; c.fillRect(0, floorY + 29, W, 5); c.fillRect(0, floorY - 13, W, 4);
+}
+function lanterns() {
+  const n = Math.max(3, Math.round(W / 150)), y0 = -6;
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(0, y0); for (let i = 0; i < n; i++) g.quadraticCurveTo((i + .5) * W / n, 34, (i + 1) * W / n, y0); g.stroke();
+  for (let i = 0; i < n; i++) {
+    g.save(); g.translate((i + .5) * W / n, 13); g.rotate(Math.sin(time * 1.3 + i * 1.7) * .09); g.globalAlpha = game.state === 'play' || game.state === 'paused' ? .3 : .75;
+    el(g, 0, 26, 40, 40); g.fillStyle = 'rgba(255,150,80,.16)'; g.fill();
+    g.scale(.82, .82); el(g, 0, 26, 19, 21); ink(g, i % 2 ? '#ffd9a0' : '#ee5a4a', 3.5);
+    g.strokeStyle = 'rgba(80,20,40,.3)'; g.lineWidth = 2; for (const k of [-8, 0, 8]) { g.beginPath(); g.moveTo(-17, 26 + k); g.quadraticCurveTo(0, 30 + k, 17, 26 + k); g.stroke(); }
+    g.fillStyle = INK; g.fillRect(-9, 2, 18, 5); g.fillRect(-9, 45, 18, 5); g.restore();
+  }
+}
+
+/* ---------- Sushi ---------- */
+function face(y, s = 1) { g.fillStyle = INK; for (const d of [-1, 1]) { el(g, d * 8 * s, y, 2.3, 2.8); g.fill(); } g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(0, y + 1, 3, .2, Math.PI - .2); g.stroke(); g.fillStyle = 'rgba(255,110,120,.55)'; for (const d of [-1, 1]) { el(g, d * 14 * s, y + 4, 3.4, 2.2); g.fill(); } }
+function topping(col, line, n) {
+  const shape = () => { g.beginPath(); g.moveTo(-35, 5); g.quadraticCurveTo(-34, -21, -4, -22); g.quadraticCurveTo(31, -22, 36, 5); g.quadraticCurveTo(18, -2, 0, 0); g.quadraticCurveTo(-18, -2, -35, 5); g.closePath(); };
+  shape(); g.fillStyle = col; g.fill(); g.save(); g.clip(); g.strokeStyle = line; g.lineWidth = n > 4 ? 5 : 3.5;
+  for (let i = 0; i < n; i++) { const x = -30 + i * 64 / n; g.beginPath(); g.moveTo(x + 14, -26); g.quadraticCurveTo(x + 2, -12, x, 8); g.stroke(); }
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.beginPath(); g.moveTo(-22, -11); g.quadraticCurveTo(-14, -17, -3, -17); g.stroke(); g.restore();
+  shape(); g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke();
+}
+function rice(c = '#fffdf6') { rr(g, -29, -6, 58, 30, 13); ink(g, c); }
+function sushi(kind) {
+  switch (kind) {
+    case 'salmon': rice(); topping('#ff8a50', '#ffd0ae', 4); face(11); break;
+    case 'tuna': rice(); topping('#e03a55', '#f58294', 4); face(11); break;
+    case 'ebi': g.beginPath(); g.moveTo(30, -4); g.lineTo(50, -18); g.lineTo(45, -3); g.lineTo(52, 8); g.closePath(); ink(g, '#f0603f'); rice(); topping('#ffe3cf', '#ff8352', 6); face(11); break;
+    case 'tamago': rice(); rr(g, -34, -21, 68, 23, 8); ink(g, '#ffd04a'); g.fillStyle = '#ffe896'; rr(g, -27, -16, 30, 5, 2.5); g.fill(); rr(g, -8, -22, 16, 27, 2); ink(g, '#31455f', 3); face(13, 1.2); break;
+    case 'gold': rice('#fff3bf'); topping('#ffc21f', '#ffe98a', 4); face(11); break;
+    case 'maki': rr(g, -27, -25, 54, 50, 16); ink(g, '#2f4a63'); el(g, 0, -4, 25, 20); ink(g, '#fffdf6', 3); el(g, -6, -9, 8, 6); ink(g, '#ff8a50', 2.5); el(g, 8, -8, 6, 6); ink(g, '#8ed65c', 2.5); face(4, .9); break;
+    case 'onigiri': g.beginPath(); g.moveTo(-7, -25); g.quadraticCurveTo(0, -32, 7, -25); g.lineTo(30, 12); g.quadraticCurveTo(34, 25, 21, 25); g.lineTo(-21, 25); g.quadraticCurveTo(-34, 25, -30, 12); g.closePath(); ink(g, '#fffdf6'); rr(g, -12, 9, 24, 16, 2); ink(g, '#2f4a63', 3); face(-5, .9); break;
+    case 'milk': rr(g, -10, -31, 20, 16, 4); ink(g, '#7cc9ff'); g.beginPath(); g.moveTo(-10, -17); g.quadraticCurveTo(-20, -9, -20, 0); g.lineTo(-20, 20); g.quadraticCurveTo(-20, 27, -13, 27); g.lineTo(13, 27); g.quadraticCurveTo(20, 27, 20, 20); g.lineTo(20, 0); g.quadraticCurveTo(20, -9, 10, -17); g.closePath(); ink(g, '#fff'); heart(0, 9, 9); g.fillStyle = '#ff5d6c'; g.fill(); break;
+    case 'wasabi': {
+      g.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU, r = (i % 2 ? 24 : 34) + Math.sin(time * 9 + i) * 1.5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); ink(g, '#8bdc4a');
+      g.strokeStyle = '#c9f59a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 18, 3.5, 4.8); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(-14, -9); g.lineTo(-4, -3); g.moveTo(14, -9); g.lineTo(4, -3); g.stroke(); g.fillStyle = INK; el(g, -7, 2, 3, 3.6); g.fill(); el(g, 7, 2, 3, 3.6); g.fill();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-8, 13); g.lineTo(-4, 9); g.lineTo(0, 13); g.lineTo(4, 9); g.lineTo(8, 13); g.stroke();
+    }
+  }
+}
+function heart(x, y, r) { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.9, y - r * .3, x - r * .9, y - r * 1.4, x, y - r * .5); g.bezierCurveTo(x + r * .9, y - r * 1.4, x + r * 1.9, y - r * .3, x, y + r); g.closePath(); }
+
+/* ---------- The cat: origin is between its feet ---------- */
+function drawCat() {
+  const run = Math.min(1, Math.abs(cat.vx) / 300) * (cat.air ? 0 : 1), hot = cat.fire > 0, f = cat.fat;
+  const fur = hot ? '#ff9d86' : '#fffaf0', patch = '#f59a4c', dark = '#57435f';
+  const lift = clamp(-cat.y / 150, 0, 1);
+  g.globalAlpha = .3 * (1 - lift * .6); el(g, cat.x, floorY + 6, (50 + f * 16) * (1 - lift * .35), 8); g.fillStyle = '#5a2030'; g.fill(); g.globalAlpha = 1;
+  g.save(); g.translate(cat.x, floorY + 4 + cat.y - Math.abs(Math.sin(cat.step)) * 6 * run); g.rotate(cat.lean);
+  const breathe = Math.sin(time * 3) * .012, q = cat.squash + breathe - (cat.air ? clamp(-cat.vy / 6000, -.08, .1) : 0);
+  g.scale(1.12 * (1 + q), 1.12 * (1 - q));
+  // Tail
+  const tw = Math.sin(time * (cat.happy ? 14 : 4)) * 10, side = -cat.face;
+  g.beginPath(); g.moveTo(side * 20, -14); g.bezierCurveTo(side * (62 + f * 10), -6, side * (44 + f * 12) + tw, -52, side * (66 + f * 10) + tw, -64);
+  g.lineCap = 'round'; g.lineWidth = 19; g.strokeStyle = INK; g.stroke(); g.lineWidth = 11; g.strokeStyle = patch; g.stroke();
+  // Body
+  const bw = 29 + f * 17; el(g, 0, -25, bw, 26 + f * 2); ink(g, fur);
+  g.save(); el(g, 0, -25, bw - 2, 24 + f * 2); g.clip(); el(g, bw * .85, -30, 16, 20); g.fillStyle = patch; g.fill(); g.restore();
+  // Feet
+  for (const d of [-1, 1]) { const k = run * Math.sin(cat.step + (d > 0 ? Math.PI : 0)); el(g, d * (15 + f * 7) + k * 5, -4 - Math.max(0, k) * 7 + (cat.air ? 4 : 0), 12, 7.5); ink(g, fur, 3.5); }
+  // Arms reach up as food gets close
+  const up = cat.sad ? 0 : Math.max(cat.open, cat.air ? 1 : 0, game.fever > 0 ? .8 + Math.sin(time * 18) * .2 : 0);
+  for (const d of [-1, 1]) { g.save(); g.translate(d * (bw - 5), -34); g.rotate(d * lerp(-.35, -2.45, up)); el(g, 0, 12, 8.5, 14); ink(g, d > 0 ? patch : fur, 3.5); g.restore(); }
+  // Head
+  g.save(); g.translate(cat.lookX * 4, -72 + cat.lookY * 4 + (cat.sad ? 8 : 0)); g.rotate(cat.lookX * .07 + (cat.sad ? Math.sin(time * 2) * .03 : 0));
+  const ear = cat.hurt > 0 || cat.sad ? .45 : Math.sin(time * 2.1) > .97 ? .14 : 0;
+  for (const d of [-1, 1]) { g.save(); g.translate(d * 29, -20); g.rotate(d * ear); g.beginPath(); g.moveTo(-d * 17, -8); g.quadraticCurveTo(d * 2, -37, d * 11, -34); g.quadraticCurveTo(d * 19, -24, d * 15, 8); g.closePath(); ink(g, d > 0 ? patch : dark); g.beginPath(); g.moveTo(-d * 5, -9); g.quadraticCurveTo(d * 3, -25, d * 8, -25); g.quadraticCurveTo(d * 11, -17, d * 9, -4); g.closePath(); g.fillStyle = '#ffa3a8'; g.fill(); g.restore(); }
+  const puff = cat.chew > 0 ? Math.abs(Math.sin(cat.chew * 24)) * 4 : 0, hw = 47 + f * 5 + puff;
+  el(g, 0, 0, hw, 37); ink(g, fur);
+  g.save(); el(g, 0, 0, hw - 2, 35); g.clip(); el(g, 37, -21, 25, 25); g.fillStyle = patch; g.fill(); el(g, -40, -24, 21, 20); g.fillStyle = dark; g.fill();
+  // Headband
+  g.beginPath(); g.moveTo(-54, -13); g.quadraticCurveTo(0, -33, 54, -13); g.lineTo(54, -25); g.quadraticCurveTo(0, -46, -54, -25); g.closePath(); ink(g, '#fff', 3); el(g, 0, -28.5, 5.5, 5.5); g.fillStyle = '#ee4040'; g.fill(); g.restore();
+  el(g, 0, 0, hw, 37); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+  // Eyes
+  g.lineWidth = 4.2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = INK;
+  for (const d of [-1, 1]) {
+    const x = d * 20, y = -2; g.beginPath();
+    if (cat.hurt > 0) { g.moveTo(x - d * -7, y - 7); g.lineTo(x - d * 5, y); g.lineTo(x + d * 7, y + 7); g.stroke(); }
+    else if (cat.sad) { g.moveTo(x - 8, y + 1); g.quadraticCurveTo(x, y + 7, x + 8, y + 1); g.stroke(); const t = (time * .8 + (d > 0 ? .5 : 0)) % 1; el(g, x + d * 5, y + 9 + t * 22, 3.6, 5); g.globalAlpha = 1 - t; g.fillStyle = '#7fd0ff'; g.fill(); g.globalAlpha = 1; }
+    else if (cat.happy > 0 && cat.open < .6) { g.moveTo(x - 8, y + 3); g.quadraticCurveTo(x, y - 9, x + 8, y + 3); g.stroke(); }
+    else if (cat.blink < 0) { g.moveTo(x - 7, y + 1); g.lineTo(x + 7, y + 1); g.stroke(); }
+    else if (game.fever > 0) { star(g, x, y, 13, time * 2); ink(g, '#ffcf3a', 3); }
+    else { el(g, x, y, 8.5, 10); g.fillStyle = INK; g.fill(); g.fillStyle = '#fff'; el(g, x + cat.lookX * 3 - 2, y - 3 + cat.lookY * 2.5, 3.6, 3.9); g.fill(); el(g, x + 3, y + 4, 1.7, 1.7); g.fill(); }
+  }
+  g.fillStyle = 'rgba(255,120,130,.5)'; for (const d of [-1, 1]) { el(g, d * (33 + puff * .5), 11, 7, 4.5); g.fill(); }
+  // Whiskers
+  g.lineWidth = 2.4; g.beginPath(); for (const d of [-1, 1]) for (const k of [0, 1]) { g.moveTo(d * 41, 8 + k * 8); g.lineTo(d * 60, 4 + k * 12 + Math.sin(time * 5 + k) * 1.5); } g.stroke();
+  // Nose and mouth
+  g.beginPath(); g.moveTo(-4.5, 6); g.lineTo(4.5, 6); g.lineTo(0, 11); g.closePath(); ink(g, '#ff7f8c', 2.2);
+  const o = hot ? 1 : cat.open; g.lineWidth = 3.4;
+  if (o > .12) { const mw = 9 + o * 8, mh = o * 18; g.beginPath(); g.moveTo(-mw, 13); g.quadraticCurveTo(0, 16, mw, 13); g.quadraticCurveTo(mw, 13 + mh, 0, 13 + mh); g.quadraticCurveTo(-mw, 13 + mh, -mw, 13); g.closePath(); g.fillStyle = '#7a1f38'; g.fill(); g.save(); g.clip(); el(g, 0, 15 + mh, mw * .75, mh * .45); g.fillStyle = '#ff7f8c'; g.fill(); g.restore(); g.stroke(); }
+  else if (cat.sad) { g.beginPath(); g.moveTo(-7, 20); g.quadraticCurveTo(0, 13, 7, 20); g.stroke(); }
+  else { g.beginPath(); g.moveTo(-10, 14); g.quadraticCurveTo(-5, 20 + puff * .5, 0, 13); g.quadraticCurveTo(5, 20 + puff * .5, 10, 14); g.stroke(); }
+  g.restore(); g.restore();
+}
+
+/* ---------- Frame ---------- */
+function drawHud() {
+  if (game.state === 'menu' || game.state === 'over') return;
+  const narrow = W < 700, m = mult();
+  g.save(); g.translate(22, 40); g.scale(1 + game.bump * .1, 1 + game.bump * .1); words(Math.round(game.shown).toLocaleString('en'), 0, 0, 46, '#fff4e0', 'left', 9); g.restore();
+  for (let i = 0; i < LIVES; i++) { const full = i < game.lives, beat = game.lives === 1 && full ? 1 + Math.sin(time * 9) * .12 : 1; heart(36 + i * 36, 88, 13 * beat); ink(g, full ? '#ff5264' : 'rgba(43,24,51,.45)', 4); if (full) { el(g, 30 + i * 36, 82, 3.5, 2.6, -.6); g.fillStyle = '#ffc4c8'; g.fill(); } }
+  if (game.combo >= 2) words(game.combo + ' in a row' + (m > 1 ? '  x' + m : ''), 22, 126, 21, m > 1 ? '#ffc94a' : '#fff4e0', 'left', 6);
+  const bw = narrow ? 170 : 280, bx = narrow ? W - bw - 20 : W / 2 - bw / 2, by = narrow ? 80 : 30, hot = game.fever > 0;
+  rr(g, bx, by, bw, 24, 12); ink(g, 'rgba(43,24,51,.75)', 4);
+  if (game.meter > .01) { g.save(); rr(g, bx + 2, by + 2, bw - 4, 20, 10); g.clip(); const s = g.createLinearGradient(bx, 0, bx + bw, 0); if (hot) for (let i = 0; i <= 5; i++) s.addColorStop(i / 5, `hsl(${(time * 220 + i * 60) % 360} 95% 66%)`); else { s.addColorStop(0, '#ff7a5c'); s.addColorStop(1, '#ffd24a'); } g.fillStyle = s; g.fillRect(bx, by, bw * game.meter, 24); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(bx, by + 4, bw * game.meter, 5); g.restore(); }
+  words(hot ? 'Frenzy: double points' : 'Frenzy', bx + bw / 2, by + 13, 14, '#fff', 'center', 4);
+  if (game.state === 'play' && game.t < 5) { g.globalAlpha = clamp(5 - game.t, 0, 1) * clamp(game.t * 3, 0, 1); words(touchy ? 'Drag to move, tap to jump' : 'Move the mouse, click to jump', W / 2, H * .5, narrow ? 24 : 30, '#fff4e0'); g.globalAlpha = 1; }
+}
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0); g.setTransform(S, 0, 0, S, 0, 0);
+  if (game.glow > .01) {
+    g.save(); g.beginPath(); g.rect(0, 0, W, floorY - 13); g.clip(); g.globalAlpha = game.glow * .32; g.translate(cat.x, floorY - 80); g.rotate(calm ? 0 : time * .35);
+    for (let i = 0; i < 14; i++) { g.fillStyle = `hsl(${(i * 26 + time * 90) % 360} 95% 65%)`; const a = i / 14 * TAU, R = W + H; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); g.lineTo(Math.cos(a + .24) * R, Math.sin(a + .24) * R); g.fill(); } g.restore();
+  }
+  g.save();
+  if (game.shake > 0) g.translate(Math.sin(time * 70) * 9 * game.shake, Math.cos(time * 57) * 6 * game.shake);
+  lanterns();
+  // Landing marks help you judge where things fall
+  for (const o of items) { const k = clamp(o.y / floorY, 0, 1); g.globalAlpha = .1 + k * .28; el(g, o.x, floorY + 6, 12 + k * 18, 3 + k * 3.5); g.fillStyle = o.kind === 'wasabi' ? '#2f7a1c' : '#5a2030'; g.fill(); } g.globalAlpha = 1;
+  drawCat();
+  for (const o of items) {
+    if (o.kind === 'gold' || o.kind === 'milk') { const s = g.createRadialGradient(o.x, o.y, 8, o.x, o.y, 62); s.addColorStop(0, o.kind === 'gold' ? 'rgba(255,226,110,.85)' : 'rgba(170,225,255,.8)'); s.addColorStop(1, 'rgba(255,226,110,0)'); el(g, o.x, o.y, 62, 62); g.fillStyle = s; g.fill(); }
+    g.save(); g.translate(o.x, o.y); g.rotate(o.kind === 'wasabi' ? Math.sin(o.w * 2) * .2 : o.r + Math.sin(o.w) * .16); sushi(o.kind); g.restore();
+  }
+  for (const b of bits) { const k = b.l / b.m; g.globalAlpha = Math.min(1, k * 2); g.fillStyle = b.c; if (b.k === 'star') { star(g, b.x, b.y, b.s, b.r); g.fill(); } else { const r = b.k === 'fire' ? b.s * (1.5 - k * .7) : b.s * Math.min(1, k * 1.4); el(g, b.x, b.y, r, r); g.fill(); } } g.globalAlpha = 1;
+  for (const p of petals) { g.save(); g.translate(p.x * W, p.y * H); g.rotate(p.p); g.scale(p.s, p.s * (.5 + .5 * Math.abs(Math.cos(p.p * 1.3)))); g.globalAlpha = .75; g.beginPath(); g.moveTo(0, -7); g.quadraticCurveTo(8, -2, 0, 7); g.quadraticCurveTo(-8, -2, 0, -7); g.fillStyle = '#ffc2d4'; g.fill(); g.restore(); }
+  for (const p of pops) { const s = p.t < .14 ? .5 + p.t / .14 * .65 : Math.max(1, 1.15 - (p.t - .14)); g.save(); g.globalAlpha = clamp((1.05 - p.t) * 4, 0, 1); g.translate(p.x, p.y); g.scale(s, s); words(p.text, 0, 0, Math.min(p.size, W / 8), p.color, 'center', 8); g.restore(); }
+  g.restore();
+  if (game.flash > 0) { g.globalAlpha = game.flash * (calm ? .3 : .8); g.fillStyle = '#fff3c4'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  drawHud();
+  if (game.state === 'paused') { g.fillStyle = 'rgba(29,20,64,.62)'; g.fillRect(0, 0, W, H); }
+}
+let last = 0;
+function frame(now) {
+  const dt = Math.min(.034, (now - last) / 1000 || 0); last = now;
+  if (game.stop > 0) game.stop -= dt; else if (game.state !== 'paused') update(dt);
+  music(); draw(); requestAnimationFrame(frame);
+}
+
+/* ---------- Input ---------- */
+const toWorld = e => clamp(e.clientX / innerWidth * W, left, right);
+let tap = null;
+cv.addEventListener('pointerdown', e => {
+  audioOn(); if (game.state !== 'play') return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) { cat.tx = toWorld(e); jump(); } return; }
+  if (!e.isPrimary) { jump(); return; }
+  tap = { x: e.clientX, y: e.clientY, t: e.timeStamp }; cat.tx = toWorld(e);
+});
+addEventListener('pointermove', e => { if (game.state === 'play' && e.isPrimary && (e.pointerType === 'mouse' || tap)) cat.tx = toWorld(e); });
+addEventListener('pointerup', e => { if (e.isPrimary && tap) { if (e.timeStamp - tap.t < 230 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 16) jump(); tap = null; } });
+addEventListener('pointercancel', () => tap = null);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), go = k === ' ' || k === 'enter';
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (go && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+  if (k === 'arrowleft' || k === 'a') keys.l = true; else if (k === 'arrowright' || k === 'd') keys.r = true;
+  else if (k === 'm' && !e.repeat) toggleMute();
+  else if ((k === 'p' || k === 'escape') && !e.repeat) pause(game.state === 'play');
+  else if (go || k === 'arrowup' || k === 'w') {
+    if (game.state === 'play') jump();
+    else if (go && !e.repeat) { if (game.state === 'paused') pause(false); else if (game.state === 'menu' || game.overT > 1.1) start(); }
+  } else return;
+  if (k !== 'm') e.preventDefault();
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') keys.l = false; if (k === 'arrowright' || k === 'd') keys.r = false; });
+addEventListener('blur', () => { keys.l = keys.r = false; pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+$('play').onclick = $('again').onclick = start; $('resume').onclick = () => pause(false);
+$('bPause').onclick = () => pause(true); $('bMute').onclick = () => { toggleMute(); $('bMute').blur(); };
+addEventListener('resize', resize);
+
+$('how').innerHTML = (touchy ? 'Drag to move. Tap to jump.' : 'Move with the mouse or arrow keys. Click or press Space to jump.') +
+  '<br>Catch sushi in the air for <b>double points</b>.<br>Don\'t drop any, and don\'t eat the <i>wasabi</i>.';
+showMute(); resize(); cat.x = cat.tx = lastX = W / 2; requestAnimationFrame(frame);
+</script>
+</body>
+</html>

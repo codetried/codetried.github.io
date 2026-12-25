@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levant, the night train from Paris to Istanbul</title>
+<meta name="description" content="Leave Paris at sunset, wake up in Istanbul at sunrise two nights later. Eight stations, one bed.">
+<meta name="theme-color" content="#123943">
+<style>
+:root{
+  --teal:#0c2a31; --teal-2:#123943; --ox:#7d2426; --ox-deep:#561619;
+  --paper:#fbeedb; --apricot:#f6cfa2; --lamp:#ffd58a;
+  --sans:"Bahnschrift","DIN Alternate","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --serif:"Palatino Linotype",Palatino,"Iowan Old Style","Book Antiqua",Georgia,serif;
+  --pad:clamp(20px,4.2vw,68px);
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--teal);-webkit-text-size-adjust:100%}
+body{font:1.125rem/1.55 var(--serif);color:var(--teal);overflow-x:clip}
+a{color:inherit;text-underline-offset:.25em;text-decoration-thickness:1px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:4px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h2{font:600 clamp(2.4rem,5.4vw,4.75rem)/1 var(--sans);letter-spacing:-.02em;text-wrap:balance}
+p{text-wrap:pretty}
+
+/* ---------- journey ---------- */
+.journey{position:relative;background:var(--teal-2)}
+.js .journey{height:calc(100vh + 7*105vh)}
+.stage{position:relative;color:var(--ink,#fbeedb);transition:color .35s}
+.js .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.js .stage.day{--ink:#0b2930}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{position:absolute;z-index:3;inset:0 0 auto;padding:22px var(--pad);display:flex;justify-content:space-between;align-items:baseline;gap:24px;font:400 1.0625rem/1.3 var(--sans)}
+.clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock b{font-size:1.5rem;font-weight:600;margin-right:.5em}
+.bar nav{display:flex;gap:clamp(14px,2.2vw,32px)}
+.bar nav a{text-decoration:none;padding:6px 0}
+.bar nav a:hover{text-decoration:underline}
+
+.stop{padding:110px var(--pad) 40px;max-width:760px}
+.js .stop{position:absolute;z-index:2;left:0;top:clamp(84px,14vh,150px);padding:0 var(--pad);width:min(100%,calc(53vw + 60px));max-width:none;visibility:hidden;opacity:0;will-change:opacity,transform}
+.stop h2{font-size:clamp(3.4rem,min(9.4vw,17vh),9rem);line-height:.92;letter-spacing:-.035em}
+.stop .when{font:400 clamp(1.1rem,1.7vw,1.4rem)/1.3 var(--sans);margin:.9em 0 .7em;font-variant-numeric:tabular-nums}
+.stop p:last-child{max-width:29em;font-size:clamp(1.1rem,1.45vw,1.3rem);line-height:1.5}
+.js .hero{top:var(--hero-top,46vh)}
+.hero .lead{font:400 clamp(1.45rem,min(2.7vw,4.6vh),2.5rem)/1.14 var(--sans);letter-spacing:-.012em;max-width:15em;text-wrap:balance}
+.hero .go{margin-top:clamp(14px,2.6vh,28px);display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;font:400 1.0625rem/1.3 var(--sans)}
+.btn{display:inline-block;background:var(--paper);color:var(--ox-deep);font:600 1.0625rem/1 var(--sans);padding:17px 24px;border:0;border-radius:3px;text-decoration:none;cursor:pointer;transition:background .2s}
+.btn:hover{background:var(--lamp)}
+
+.route{display:none}
+.js .route{position:absolute;z-index:3;left:var(--pad);right:var(--pad);bottom:clamp(16px,3.4vh,34px);display:block;color:var(--paper)}
+.route ol{list-style:none;padding:0;display:flex;justify-content:space-between;position:relative}
+.route ol::before,.route ol::after{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:currentColor;opacity:.3}
+.route ol::after{opacity:1;background:var(--lamp);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+.route button{position:relative;z-index:1;background:none;border:0;padding:0;cursor:pointer;display:grid;justify-items:center;gap:7px;font:400 1rem/1.2 var(--sans);width:0;white-space:nowrap}
+.route li:first-child button{justify-items:start}.route li:last-child button{justify-items:end;}
+.route li{display:flex;justify-content:center;width:0}
+.route li:first-child{justify-content:flex-start}.route li:last-child{justify-content:flex-end}
+.route button{width:max-content}
+.route i{width:12px;height:12px;margin:4px 0;border-radius:50%;background:var(--teal);border:2px solid var(--paper);transition:background .3s,border-color .3s}
+.route .past i{background:var(--lamp);border-color:var(--lamp)}
+.route span{opacity:.78;transition:opacity .2s}
+.route button:hover span,.route .now span{opacity:1}
+.route .now span{color:var(--lamp)}
+
+/* ---------- cabins ---------- */
+.cabins{background:var(--apricot);padding:clamp(72px,11vh,130px) 0 0;overflow:hidden;border-bottom:7px solid var(--teal)}
+.intro{padding:0 var(--pad);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 60px;align-items:end;margin-bottom:clamp(36px,6vh,64px)}
+.intro p{max-width:32em}
+.coach{position:relative;margin-left:var(--pad);background:var(--ox);padding:30px 0 30px 30px;border-radius:26px 0 0 6px}
+.coach::before{content:"";position:absolute;left:20px;right:0;top:-15px;height:16px;background:#33363b;border-radius:18px 0 0 0}
+.rooms{border:0;padding:0;display:grid;grid-template-columns:1fr 1fr 1.25fr .22fr;gap:14px;min-width:0}
+.rooms::after{content:"";background:linear-gradient(var(--ox-deep),var(--ox-deep));border-radius:6px 0 0 6px}
+.room{display:flex;flex-direction:column;cursor:pointer;color:var(--paper);min-width:0}
+.room svg{display:block;width:100%;height:clamp(240px,29vw,430px);border-radius:6px;background:#f0b978}
+.room .shade{fill:#0a2027;opacity:.62;transition:opacity .45s}
+.room .glow{opacity:0;transition:opacity .45s}
+.room:hover .shade{opacity:.36}
+.room input:checked~svg .shade{opacity:0}
+.room input:checked~svg .glow{opacity:1}
+.room input:focus-visible~svg{outline:3px solid var(--lamp);outline-offset:3px}
+.tag{padding:18px 6px 4px 2px;display:grid;grid-template-columns:1fr auto;gap:4px 16px;font:400 1.0625rem/1.4 var(--serif)}
+.tag strong{font:600 1.45rem/1.15 var(--sans)}
+.tag em{font:600 1.45rem/1.15 var(--sans);font-variant-numeric:tabular-nums}
+.tag small{font-size:1rem;grid-column:1/-1;max-width:27em}
+.pick{font:600 1rem/1.3 var(--sans);grid-column:1/-1;margin-top:6px;color:var(--lamp)}
+.pick::before{content:"Choose this cabin";text-decoration:underline;text-underline-offset:.25em}
+.room input:checked~.tag .pick::before{content:"Light’s on. This one is yours.";text-decoration:none}
+.under{height:77px;position:relative;margin-left:var(--pad)}
+.under svg{position:absolute;left:0;top:0;height:84px;width:100%}
+
+/* ---------- timetable ---------- */
+.times{background:var(--teal);color:var(--paper);padding:clamp(72px,12vh,140px) var(--pad)}
+.times .intro{padding:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:400}
+thead th{font:400 1rem/1.3 var(--sans);padding:0 20px 12px 0;opacity:.8}
+tbody tr{border-top:1px solid #fbeedb33}
+tbody th,td{padding:17px 20px 17px 0;vertical-align:baseline}
+tbody th b{font:600 clamp(1.4rem,2.3vw,2rem)/1.1 var(--sans);letter-spacing:-.01em;display:block}
+tbody th small{font-size:1rem;opacity:.8}
+.t{font:400 clamp(1.4rem,2.3vw,2rem)/1.1 var(--sans);white-space:nowrap;width:8.5rem}
+.meal{width:44%}
+.meal b{font-weight:400;color:var(--lamp)}
+
+/* ---------- ticket ---------- */
+.book{background:var(--ox);color:var(--paper);padding:clamp(72px,12vh,140px) var(--pad);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:50px clamp(40px,6vw,100px);align-items:center}
+.book form{display:grid;gap:22px;margin-top:30px;max-width:25rem}
+.book label{display:grid;gap:7px;font:400 1.0625rem/1.3 var(--sans)}
+.book input{background:#fbeedb;color:var(--teal);border:0;border-radius:3px;padding:14px;font:400 1.125rem/1.2 var(--sans);width:100%;min-width:0}
+.book .btn{justify-self:start}
+.note{font-size:1rem;line-height:1.5}
+.ticket{background:var(--paper);color:var(--teal);display:grid;grid-template-columns:1fr 31%;position:relative;border-radius:5px;overflow:hidden;
+  -webkit-mask:radial-gradient(circle 13px at 69% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at 69% 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 13px at 69% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at 69% 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.sky{grid-column:1/-1;height:64px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.main,.stub{padding:clamp(20px,2.4vw,34px);font-family:var(--sans);min-width:0}
+.stub{border-left:2px dashed #0c2a3155;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:30px}
+.legs b{display:block;font-size:clamp(1.5rem,2.8vw,2.5rem);line-height:1;letter-spacing:-.02em}
+.legs span{display:block;font-size:clamp(1.5rem,2.8vw,2.5rem);line-height:1.15;color:var(--ox);font-variant-numeric:tabular-nums}
+.legs small,.ticket dt{font-size:.9375rem;line-height:1.35}
+.ticket dl{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.ticket dt{opacity:.75}
+.ticket dd{margin:0;font-size:1.15rem;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.stub svg{width:100%;max-width:170px;fill:var(--ox)}
+.price{font-size:clamp(1.9rem,3.2vw,2.9rem);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+footer{background:var(--ox-deep);color:var(--paper);padding:34px var(--pad);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;font-size:1rem}
+
+@media (max-width:860px){
+  .bar{padding-top:16px}
+  .bar nav a:not(:last-child){display:none}
+  .js .stop{width:100%;top:82px}
+  .js .hero{top:var(--hero-top,46vh)}
+  .hero .lead{max-width:11.5em}
+  .stop p:last-child{max-width:24em}
+  .route span{display:none}
+  .route .now span{display:block;position:absolute;top:26px}
+  .js .route{bottom:44px}
+  .route button{padding:6px 5px;margin:-6px -5px}
+  .route .now span{top:32px}
+  .route li:first-child span{left:5px}.route li:last-child span{right:5px}
+  .intro,.book{grid-template-columns:minmax(0,1fr)}
+  .coach{margin-right:var(--pad);padding:20px 16px;border-radius:22px 22px 6px 6px}
+  .coach::before{left:14px;right:14px;border-radius:16px 16px 0 0}
+  .rooms{grid-template-columns:minmax(0,1fr);gap:28px}.rooms::after{display:none}
+  .room svg{height:min(66vw,340px)}
+  .under{margin-right:var(--pad)}
+  thead{position:absolute;clip-path:inset(50%)}
+  tbody tr{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;padding:16px 0}
+  tbody th,td{padding:0}.t{width:auto;font-size:1.25rem}
+  .t:empty{display:none}
+  .meal{grid-column:1/-1;width:auto}
+}
+@media (max-width:520px){
+  .ticket{grid-template-columns:1fr;-webkit-mask:none;mask:none}
+  .stub{border-left:0;border-top:2px dashed #0c2a3155;flex-direction:row;align-items:center}
+  .stub svg{max-width:120px}
+}
+@media print{
+  body>*:not(.book),.book>*:not(.ticket){display:none!important}
+  .book{display:block;background:none;padding:0}
+  .ticket{border:1px solid #0c2a31;-webkit-mask:none;mask:none}
+}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<section class="journey" id="journey" aria-label="The journey">
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <header class="bar">
+      <div class="clock" aria-hidden="true"><b id="time">19:12</b><span id="where">Day 1, 0 km</span></div>
+      <nav aria-label="Main"><a href="#cabins">Cabins</a><a href="#times">Timetable</a><a href="#ticket">Tickets</a></nav>
+    </header>
+
+    <div class="stop hero">
+      <h1 class="sr">Levant</h1>
+      <p class="lead">The night train from Paris to Istanbul. Leave at sunset, arrive at sunrise, two nights later.</p>
+      <div class="go"><a class="btn" href="#cabins">Choose a cabin, from €149</a></div>
+    </div>
+    <div class="stop"><h2 lang="fr">Strasbourg</h2><p class="when">22:34, first night</p><p>The last plates are cleared as the cathedral goes by. While you were at dinner, someone made your bed.</p></div>
+    <div class="stop"><h2 lang="de">München</h2><p class="when">02:20, first night</p><p>You sleep through this one. We change engines in eleven minutes, with the blinds down and no announcements.</p></div>
+    <div class="stop"><h2 lang="de">Wien</h2><p class="when">06:45, second day</p><p>Rolls come aboard still warm. Knock on the wall twice and coffee arrives at your door.</p></div>
+    <div class="stop"><h2 lang="hu">Budapest</h2><p class="when">10:10, second day</p><p>Forty minutes to stretch your legs. Walk out under the great arch of Keleti station, buy cherries, come back.</p></div>
+    <div class="stop"><h2 lang="sr-Latn">Beograd</h2><p class="when">13:45, second day</p><p>A whole afternoon with nowhere to be. The plain ends, the hills begin, and the windows still open.</p></div>
+    <div class="stop"><h2 lang="bg">София</h2><p class="when">21:40, second night</p><p>Sofia, and a second bedtime. Put your watch forward an hour. You have earned the early start.</p></div>
+    <div class="stop"><h2 lang="tr">İstanbul</h2><p class="when">06:35, third day</p><p>The line runs in along the Sea of Marmara. Tea first, then the city, then the sun.</p></div>
+
+    <nav class="route" id="route" aria-label="Stations"><ol></ol></nav>
+  </div>
+</section>
+
+<main>
+<section class="cabins" id="cabins">
+  <div class="intro">
+    <h2>Three ways to sleep across Europe</h2>
+    <p>Every bed has a window, a reading lamp and real cotton sheets. Prices are per person, for the whole journey. Turn on the light in the one you want.</p>
+  </div>
+  <div class="coach">
+    <fieldset class="rooms"><legend class="sr">Cabin</legend>
+      <label class="room"><input class="sr" type="radio" name="cabin" value="0">
+        <svg viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect x="-200" width="760" height="340" fill="#e9b57c"/><rect x="-200" y="296" width="760" height="44" fill="#8a4a33"/>
+          <use href="#win" x="130" y="62"/>
+          <g id="bunks"><path fill="#6d2a25" d="M-200 134h306v14h-306zM-200 246h306v14h-306z"/><path fill="#fbeedb" d="M-200 116h300q6 0 6 8v10h-306zM-200 228h300q6 0 6 8v10h-306z"/><path fill="#1f5a5e" d="M-200 112h240v22h-240zM-200 224h240v22h-240z"/><path fill="#fff8ea" d="M56 104q22-6 42 0 6 9 0 16-22 4-42 0-5-8 0-16zM56 216q22-6 42 0 6 9 0 16-22 4-42 0-5-8 0-16z"/></g>
+          <use href="#bunks" transform="matrix(-1 0 0 1 360 0)"/>
+          <path stroke="#4d2320" stroke-width="5" fill="none" d="M118 96v200M142 96v200M118 130h24M118 164h24M118 198h24M118 232h24M118 266h24"/>
+          <path fill="#a33b32" d="M196 262h62v36h-62z"/><path fill="none" stroke="#4d2320" stroke-width="4" d="M216 262v-9h22v9"/>
+          <rect class="shade" x="-200" width="760" height="340"/>
+          <g class="glow"><circle cx="86" cy="84" r="60" fill="url(#lamp)"/><circle cx="274" cy="84" r="60" fill="url(#lamp)"/><circle cx="86" cy="196" r="60" fill="url(#lamp)"/><circle cx="274" cy="196" r="60" fill="url(#lamp)"/></g>
+        </svg>
+        <span class="tag"><strong>Four berths</strong><em>€149</em><small>Two bunks up, two down, curtains on each. Come as four friends or meet three strangers.</small><span class="pick"></span></span>
+      </label>
+      <label class="room"><input class="sr" type="radio" name="cabin" value="1" checked>
+        <svg viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect x="-200" width="760" height="340" fill="#d9925f"/><rect x="-200" y="296" width="760" height="44" fill="#6d3a2c"/><path fill="#c67b4c" d="M-200 210h760v86h-760z"/>
+          <use href="#win" x="196" y="62"/>
+          <path fill="#5a2320" d="M-200 126h366v14h-366zM-200 256h366v16h-366zM156 126h10v170h-10z"/>
+          <path fill="#fbeedb" d="M-200 104h358q8 0 8 8v14h-366zM-200 232h350q6 0 6 8v16h-356z"/>
+          <path fill="#7d2426" d="M-200 98h286v28h-286zM-200 226h286v30h-286z"/><path fill="#f6cfa2" d="M70 98h9v28h-9zM70 226h9v30h-9z"/>
+          <path fill="#fff8ea" d="M98 88q26-7 50 0 7 10 0 19-26 5-50 0-6-10 0-19zM98 215q26-7 50 0 7 10 0 19-26 5-50 0-6-10 0-19z"/>
+          <path fill="#fbeedb" d="M222 226h88q0 32-30 36h-28q-30-4-30-36z"/><path fill="#5a2320" d="M212 220h108v8h-108zM260 262h12v34h-12z"/><path fill="none" stroke="#33363b" stroke-width="5" d="M266 220v-14q0-8 12-8"/>
+          <rect class="shade" x="-200" width="760" height="340"/>
+          <g class="glow"><circle cx="128" cy="70" r="82" fill="url(#lamp)"/><circle cx="128" cy="196" r="82" fill="url(#lamp)"/></g>
+        </svg>
+        <span class="tag"><strong>Sleeper for two</strong><em>€289</em><small>A door that locks, a washbasin of your own, and all meals. By day the lower bed is a sofa.</small><span class="pick"></span></span>
+      </label>
+      <label class="room"><input class="sr" type="radio" name="cabin" value="2">
+        <svg viewBox="0 0 450 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect x="-200" width="850" height="340" fill="#2d6a6b"/><path fill="#245658" d="M-200 196h850v100h-850z"/><rect x="-200" y="296" width="850" height="44" fill="#6d3a2c"/>
+          <use href="#win" transform="translate(128 48) scale(1.75 1.28)"/>
+          <path fill="#e9b57c" d="M108 36h34q4 78-20 148h-14zM322 36h-0h22v148h-12q-20-74-10-148z"/><path fill="#5a2320" d="M96 30h262v8h-262z"/>
+          <path fill="#5a2320" d="M-200 262h440v14h-440zM222 276h10v20h-10z"/><path fill="#fbeedb" d="M-200 228h426q14 0 14 14v20h-440z"/><path fill="#f6cfa2" d="M-200 218h330v44h-330z"/><path fill="#a33b32" d="M112 218h12v44h-12z"/><path fill="#fff8ea" d="M150 206q34-9 66 0 8 13 0 26-32 6-66 0-8-13 0-26z"/>
+          <path fill="#a33b32" d="M330 176q42-14 68 0v72h-68zM312 232h104q8 0 8 10v26h-120v-26q0-10 8-10z"/><path fill="#4d2320" d="M316 268h8v28h-8zM404 268h8v28h-8z"/>
+          <path fill="#5a2320" d="M260 236h38v6h-38zM276 242h6v54h-6z"/><path fill="#fbeedb" d="M270 222h16l-3 14h-10z"/>
+          <rect class="shade" x="-200" width="850" height="340"/>
+          <g class="glow"><circle cx="186" cy="180" r="100" fill="url(#lamp)"/><circle cx="372" cy="150" r="90" fill="url(#lamp)"/></g>
+        </svg>
+        <span class="tag"><strong>Room for one</strong><em>€540</em><small>A wide bed, an armchair, a shower behind the panel and the biggest window on the train. All meals.</small><span class="pick"></span></span>
+      </label>
+    </fieldset>
+  </div>
+  <div class="under" aria-hidden="true"><svg><defs>
+    <pattern id="wheels" width="620" height="84" patternUnits="userSpaceOnUse"><path fill="#24272b" d="M70 0h230l-16 22h-198z"/><g fill="#24272b"><circle cx="120" cy="42" r="34"/><circle cx="250" cy="42" r="34"/></g><g fill="none" stroke="#f6cfa2" stroke-width="3"><circle cx="120" cy="42" r="25"/><circle cx="250" cy="42" r="25"/></g><path fill="#24272b" d="M340 4h210v24h-210z"/></pattern></defs>
+    <rect width="100%" height="78" fill="url(#wheels)"/></svg></div>
+</section>
+
+<section class="times" id="times">
+  <div class="intro"><h2>What time it is, and what’s for dinner</h2><p>The kitchen shops at the stations, so the menu travels with you. All times are local. The train runs from April to October, when Istanbul is an hour ahead of Paris.</p></div>
+  <table>
+    <thead><tr><th scope="col">Station</th><th scope="col">Arrives</th><th scope="col">Leaves</th><th scope="col">Served on the way to the next</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><b>Paris</b><small>Gare de l’Est</small></th><td class="t"></td><td class="t">19:12</td><td class="meal"><b>Dinner.</b> Leeks in vinaigrette, chicken in Riesling, a pear with Munster</td></tr>
+      <tr><th scope="row"><b>Strasbourg</b><small>Gare Centrale</small></th><td class="t">22:26</td><td class="t">22:34</td><td class="meal"><b>Nightcap.</b> Plum brandy at the bar until midnight</td></tr>
+      <tr><th scope="row"><b>München</b><small>Hauptbahnhof</small></th><td class="t">02:09</td><td class="t">02:20</td><td class="meal">Nothing. Everyone is asleep</td></tr>
+      <tr><th scope="row"><b>Wien</b><small>Hauptbahnhof</small></th><td class="t">06:31</td><td class="t">06:45</td><td class="meal"><b>Breakfast.</b> Warm rolls, apricot jam, a soft egg, coffee with milk</td></tr>
+      <tr><th scope="row"><b>Budapest</b><small>Keleti</small></th><td class="t">09:30</td><td class="t">10:10</td><td class="meal"><b>Lunch.</b> Cold cherry soup, stuffed peppers, walnut strudel</td></tr>
+      <tr><th scope="row"><b>Beograd</b><small>Centar</small></th><td class="t">13:20</td><td class="t">13:45</td><td class="meal"><b>Dinner.</b> Tomatoes with white cheese, grilled trout, yoghurt and honey</td></tr>
+      <tr><th scope="row"><b>Sofia</b><small>Central Station</small></th><td class="t">21:25</td><td class="t">21:40</td><td class="meal"><b>First light.</b> Sesame simit and tea in a tulip glass, from 05:30</td></tr>
+      <tr><th scope="row"><b>İstanbul</b><small>Sirkeci</small></th><td class="t">06:35</td><td class="t"></td><td class="meal">Breakfast is up to you now</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="book" id="ticket">
+  <div>
+    <h2>Pick an evening</h2>
+    <form id="form">
+      <label>Leaving Paris on, April to October<input type="date" id="date" required></label>
+      <label>Name on the ticket<input type="text" id="name" autocomplete="name" maxlength="40" placeholder="Your name"></label>
+      <button class="btn">Print my ticket</button>
+      <p class="note">Levant is an imagined train. The ticket prints, but nothing is booked and nothing is charged.</p>
+    </form>
+  </div>
+  <div class="ticket" aria-live="polite">
+    <div class="sky" id="sky"></div>
+    <div class="main">
+      <div class="legs"><div><b>Paris</b><span>19:12</span><small id="d1"></small></div><div><b>İstanbul</b><span>06:35</span><small id="d2"></small></div></div>
+      <dl><div><dt>Passenger</dt><dd id="tn">You</dd></div><div><dt>Cabin</dt><dd id="tc"></dd></div><div><dt>Coach</dt><dd id="tk"></dd></div><div><dt>Bed</dt><dd id="tb"></dd></div></dl>
+    </div>
+    <div class="stub"><svg id="mark" viewBox="0 0 442 100" role="img" aria-label="Levant"></svg><div><div class="price" id="tp"></div><small>34 h 23 min, 2,840 km</small></div></div>
+  </div>
+</section>
+</main>
+<footer><span>Levant: French for the east, where the sun gets up.</span><a href="#journey">Back to Paris</a></footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#fff3cf" stop-opacity=".95"/><stop offset=".18" stop-color="#ffe2a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+  <symbol id="win" overflow="visible"><rect width="100" height="118" rx="12" fill="#5a2320"/><rect x="7" y="7" width="86" height="104" rx="7" fill="#0e3340"/><circle cx="66" cy="34" r="9" fill="#fbeedb"/><path fill="#1c5058" d="M7 78l22-24 18 17 20-25 26 30v28q0 7-7 7h-72q-7 0-7-7z"/><path fill="#0a222a" d="M7 92q26-14 48-4t38-4v20q0 7-7 7h-72q-7 0-7-7z"/></symbol>
+</defs></svg>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const clamp = (v,a=0,b=1) => v<a?a:v>b?b:v, mix = (a,b,t) => a+(b-a)*t, smooth = t => t*t*(3-2*t);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* The name, drawn by hand: thick stems, thin arms, V and A nested. */
+const LETTERS = [
+  [[0,[[0,0],[24,0],[24,93],[62,93],[62,100],[0,100]]]],
+  [[70,[[0,0],[60,0],[60,7],[24,7],[24,40],[50,40],[50,47],[24,47],[24,93],[60,93],[60,100],[0,100]]]],
+  [[136,[[0,0],[27,0],[50.2,66.2],[74,0],[82,0],[46,100],[35,100]]]],
+  [[192,[[82,100],[55,100],[31.8,33.8],[8,100],[0,100],[36,0],[47,0]]],[192,[[16,72],[47,72],[49,79],[14,79]]]],
+  [[283,[[0,0],[27,0],[71,86],[71,0],[78,0],[78,100],[51,100],[7,14],[7,100],[0,100]]]],
+  [[368,[[0,0],[74,0],[74,7],[49,7],[49,100],[25,100],[25,7],[0,7]]]]
+];
+const dOf = (ls,dx=0,dy=0) => ls.flat().map(([o,p]) => 'M'+p.map(([x,y])=>(x+o+dx)+' '+(y+dy)).join('L')+'Z').join('');
+$('mark').innerHTML = LETTERS.map(l=>`<path d="${dOf([l])}"/>`).join('');
+const WIDE = LETTERS.map(l=>new Path2D(dOf([l])));
+const TALL = LETTERS.map((l,i)=>new Path2D(i<3?dOf([l]):dOf([l],-192,112)));
+
+/* Sky and land through 34 hours.
+   p, sky x4, far, hill, city, near, ground, lamps, stars, dimming */
+const KEYS = [
+ [0,   '123943','40596a','d0785f','fbc683','b8735f','80525a','40394a','1b2f38','0e2229',.8,.08,.1],
+ [.5,  '0b2630','1f4450','8a5a5e','d98d68','6a4c55','3f3d4a','22303b','12242c','0b1b21',1,.6,.3],
+ [1,   '071a22','0e2f3a','2a5660','6d8580','31555d','1d3f49','10303a','0a1f27','07161b',1,1,.36],
+ [2,   '04121a','08222d','14404b','3a6a6e','1d4650','12333d','0b2630','081b23','051319',1,1,.42],
+ [2.6, '16394a','3f6a74','a59a8c','f0b184','657c7a','3d5c63','24424b','142c34','0c1e24',.8,.3,.25],
+ [3,   '8cbfc2','bbd6c9','f2dcb6','fdc88c','b9bda8','86a596','4d7877','2a514e','153638',.3,0,0],
+ [4,   '79b8c2','acd6d1','e0e9d1','f9e7bb','a6c6b6','7bab93','47807a','2c5f53','18413d',0,0,0],
+ [5,   '6eb4c4','a2d2d2','dbe8cd','f6e5ae','a0c2a6','cdbb6a','55807a','3d6a4c','21463b',0,0,0],
+ [5.55,'2a5566','7d7f86','e58f6b','ffcf86','b47e69','86605a','4c4650','273640','13262b',.7,0,.12],
+ [6,   '061722','0c2b3a','23505d','5e7f80','2b505b','1a3b47','0f2b36','0a1d26','07161c',1,1,.38],
+ [6.55,'173c50','4f7080','cf9284','f6bd8c','7c7079','56596a','363f50','1d313b','10242b',.9,.25,.2],
+ [7,   '84b8c3','d6d4c2','fbc79c','ffe09a','d6ae92','b8937f','5c6476','35525d','143740',.4,0,0]
+].map(k=>k.map((v,i)=>i>0&&i<10?[0,2,4].map(j=>parseInt(v.substr(j,2),16)):v));
+const css = c => `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+const blend = (a,b,t) => [0,1,2].map(i=>mix(a[i],b[i],t));
+function palette(p){
+  let i=0; while(i<KEYS.length-2 && p>KEYS[i+1][0]) i++;
+  const a=KEYS[i],b=KEYS[i+1],t=clamp((p-a[0])/(b[0]-a[0]));
+  const v=a.map((x,j)=>Array.isArray(x)?blend(x,b[j],t):mix(x,b[j],t));
+  return {sky:v.slice(1,5),far:v[5],hill:v[6],city:v[7],near:v[8],ground:v[9],lamp:v[10],star:v[11],dim:v[12]};
+}
+const track = (ks,p) => { let i=0; while(i<ks.length-2&&p>ks[i+1][0]) i++; const a=ks[i],b=ks[i+1]; return mix(a[1],b[1],clamp((p-a[0])/(b[0]-a[0]))); };
+const PEAKS=[[0,.16],[.8,.25],[1.5,.7],[2,1],[2.5,.95],[3,.4],[3.6,.18],[5,.14],[5.5,.7],[6,1],[6.4,.55],[6.9,.12],[7,.1]];
+const BANK=[[0,1],[3.4,1],[3.75,.12],[4.25,.12],[4.6,1],[6.2,1],[6.6,.1],[7,.08]];
+const SUNX=[[0,.6],[1,.5],[1.5,.86],[3,.86],[4,.86],[5,.62],[5.6,.5],[5.9,.4],[6.3,.88],[7,.88]];
+const SUNY=[[0,.78],[.5,1.15],[2.5,1.15],[3,.76],[4,.3],[5,.24],[5.6,.86],[5.9,1.2],[6.4,1.15],[7,.66]];
+const MOON=[[.5,0],[1,1],[2.3,1],[2.8,0],[5.7,0],[6,1],[6.4,1],[6.7,0]];
+
+const hash = n => { const s=Math.sin(n*127.1+11.7)*43758.5453; return s-Math.floor(s); };
+const noise = (x,seed,soft) => { const i=Math.floor(x); let f=x-i; if(soft) f=smooth(f); return mix(hash(i+seed),hash(i+1+seed),f); };
+
+const cv=$('scene'), c=cv.getContext('2d'), stage=$('stage'), journey=$('journey');
+let W=0,H=0,S=1,G=0,tall=false,pitch=1,cityX=0,hero=null;
+function size(){
+  W=stage.clientWidth; H=stage.clientHeight;
+  const d=Math.min(devicePixelRatio||1,2); cv.width=W*d; cv.height=H*d; c.setTransform(d,0,0,d,0,0);
+  tall=W<=860&&W/H<.95; S=clamp(Math.min(H/900,W/900),.56,1.7);
+  G=Math.round(H*(tall?.83:.835)); pitch=Math.max(W*1.25,1350*S); cityX=W*(tall?.6:.72);
+  const pad=clamp(W*.042,20,68);
+  if(tall){ const k=Math.min((W-2*pad)/250,H*.125/100); hero={x:pad,y:78,k,h:212*k}; }
+  else { const k=Math.min((W-2*pad)/442,H*.29/100); hero={x:pad,y:Math.max(76,H*.105),k,h:100*k}; }
+  stage.style.setProperty('--hero-top',Math.round(hero.y+hero.h+H*(tall?.03:.045))+'px');
+}
+
+/* ---- drawing helpers; landmarks use a base at 0,0 and grow upwards ---- */
+const R=(x,y,w,h)=>c.fillRect(x,-y-h,w,h);
+const P=(...a)=>{c.beginPath();for(let i=0;i<a.length;i+=2)c[i?'lineTo':'moveTo'](a[i],-a[i+1]);c.closePath();c.fill();};
+const dome=(x,y,r,h)=>{c.beginPath();c.moveTo(x-r,-y);c.bezierCurveTo(x-r,-y-h*.75,x-r*.5,-y-h,x,-y-h);c.bezierCurveTo(x+r*.5,-y-h,x+r,-y-h*.75,x+r,-y);c.fill();};
+const onion=(x,y,r,h)=>{c.beginPath();c.moveTo(x-r*.8,-y);c.bezierCurveTo(x-r*1.45,-y-h*.45,x-r*.5,-y-h*.62,x,-y-h);c.bezierCurveTo(x+r*.5,-y-h*.62,x+r*1.45,-y-h*.45,x+r*.8,-y);c.fill();};
+const cross=(x,y,h)=>{R(x-1.2,y,2.4,h);R(x-h*.27,y+h*.55,h*.54,2.4);};
+const spire=(x,y,w,h)=>P(x-w/2,y,x+w/2,y,x,y+h);
+const pencil=(x,h)=>{R(x-4.5,0,9,h*.8);R(x-7.5,h*.45,15,5);R(x-7.5,h*.68,15,5);spire(x,h*.8,12,h*.2);R(x-.8,h,1.6,9);};
+
+function town(i,back,pal){            // rows of ordinary houses
+  const span=back?620:560, n=back?30:26, tallness=[70,58,54,64,66,84,60,52][i];
+  let x=-span;
+  for(let k=0;k<n*2&&x<span;k++){
+    const r=hash(k*3+i*97+(back?500:0)), r2=hash(k*7+i*31+(back?900:0)), w=26+r*34;
+    const edge=clamp((span-Math.abs(x))/220,.25,1), h=(back?1.25:.72)*tallness*(.6+r2*.6)*edge;
+    c.fillStyle=back?pal.b:pal.a;
+    R(x,-40,w+.6,h+40);
+    if(i===0){P(x,h,x+w,h,x+w-5,h+15,x+5,h+15);R(x+w*.7,h+10,5,14);}
+    else if(i===1||i===2){P(x-2,h,x+w+2,h,x+w/2,h+w*.72);}
+    else if(i===5&&r>.6){R(x+4,h,w-8,26*edge);}
+    else if(i===7&&r>.72){dome(x+w/2,h,w*.36,w*.34);}
+    else P(x-1,h,x+w+1,h,x+w-7,h+11,x+7,h+11);
+    if(pal.lamp>.05){c.fillStyle=`rgba(255,213,138,${pal.lamp*(back?.5:.85)})`;
+      for(let wy=9;wy<h-9;wy+=14)for(let wx=6;wx<w-7;wx+=11)if(hash(k*41+wy*3+wx*17+i)>.62)R(x+wx,wy,4,6);}
+    x+=w+(back?0:hash(k+i*5)*5);
+  }
+}
+const MARKS=[
+ function paris(q){
+  const h=375,w=t=>66*Math.pow(1-t,2.3)+3.2*(1-t)+.8, y=t=>t*h;
+  c.beginPath();
+  for(let t=0;t<=1;t+=.04)c.lineTo(-w(t),-y(t));for(let t=1;t>=0;t-=.04)c.lineTo(w(t),-y(t));c.closePath();
+  c.moveTo(-40,0);c.bezierCurveTo(-34,-58,34,-58,40,0);c.closePath();
+  c.moveTo(-23,-y(.215));c.lineTo(23,-y(.215));c.lineTo(11,-y(.355));c.lineTo(-11,-y(.355));c.closePath();
+  c.moveTo(-9,-y(.41));c.lineTo(9,-y(.41));c.lineTo(0,-y(.64));c.closePath();
+  c.fill('evenodd');
+  R(-45,y(.175),90,9);R(-24,y(.375),48,7);R(-7,y(.9),14,7);R(-1,h,2,22);
+  // Sacré-Cœur on its hill
+  c.save();c.translate(285,0);c.fillStyle=q.b;P(-170,0,170,0,70,92,-70,92);c.fillStyle=q.a;R(-48,84,96,40);onion(0,124,21,66);R(-17,120,34,8);onion(-34,120,11,34);onion(34,120,11,34);R(56,84,15,72);onion(63.5,156,8,24);c.restore();
+ },
+ function strasbourg(q){
+  P(58,0,250,0,250,98,232,132,58,132);for(let k=0;k<6;k++)spire(80+k*30,88,7,64);
+  R(-62,0,124,176);R(-62,176,46,42);P(-58,218,-20,218,-26,262,-52,262);spire(-39,258,26,112);cross(-39,364,18);
+  for(const x of [-62,-18])spire(x+2,214,8,34);for(const x of[-10,14,38,60])spire(x,174,6,18);
+  c.fillStyle=`rgba(255,213,138,${.25+q.lamp*.65})`;c.beginPath();c.arc(0,-112,17,0,7);c.fill();
+  c.strokeStyle=q.as;c.lineWidth=2;for(let a=0;a<6;a++){c.beginPath();c.moveTo(0,-112);c.lineTo(17*Math.cos(a*1.047),-112+17*Math.sin(a*1.047));c.stroke();}
+ },
+ function munchen(q){
+  P(0,0,210,0,210,96,188,168,0,168);
+  for(const x of[-46,22]){R(x-21,0,42,224);R(x-24,196,48,6);R(x-24,222,48,6);onion(x,228,18,44);R(x-1.2,268,2.4,18);c.fillStyle=`rgba(255,213,138,${q.lamp*.9})`;c.beginPath();c.arc(x,-180,9,0,7);c.fill();for(const y of[60,110])R(x-3,y,6,26);c.fillStyle=q.as;}
+  c.save();c.translate(-265,0);R(-20,0,40,150);P(-24,150,24,150,16,176,-16,176);R(-9,176,18,20);spire(0,196,20,62);c.restore();
+ },
+ function wien(q,t){
+  // the big wheel
+  c.save();c.translate(-150,-142);c.strokeStyle=q.as;c.lineWidth=4;c.beginPath();c.arc(0,0,112,0,7);c.stroke();c.lineWidth=1.6;c.beginPath();c.arc(0,0,102,0,7);c.stroke();
+  const a0=t*.06;c.lineWidth=1.1;for(let k=0;k<30;k++){const a=a0+k*Math.PI/15;c.beginPath();c.moveTo(0,0);c.lineTo(112*Math.cos(a),112*Math.sin(a));c.stroke();}
+  for(let k=0;k<15;k++){const a=a0+k*Math.PI/7.5;c.fillRect(118*Math.cos(a)-9,118*Math.sin(a)-6,18,13);}
+  c.beginPath();c.arc(0,0,9,0,7);c.fill();c.lineWidth=6;c.beginPath();c.moveTo(-48,142);c.lineTo(0,0);c.lineTo(48,142);c.stroke();c.restore();
+  // Stephansdom
+  c.save();c.translate(130,0);P(0,0,170,0,170,86,148,182,16,182,0,86);R(-34,0,38,190);P(-34,190,4,190,-4,250,-26,250);spire(-15,246,20,104);cross(-15,344,16);for(const x of[-33,3])spire(x,186,8,38);R(150,0,24,150);dome(162,150,12,18);
+  c.strokeStyle=q.bs;c.lineWidth=3;for(let k=0;k<6;k++){c.beginPath();c.moveTo(20+k*23,-104);c.lineTo(31+k*23,-134);c.lineTo(42+k*23,-104);c.stroke();}c.restore();
+ },
+ function budapest(q){
+  R(-262,0,524,62);P(-262,62,262,62,250,86,-250,86);
+  for(let k=-10;k<=10;k++)if(Math.abs(k)>1)spire(k*25,60,5,48);
+  for(const s of[-1,1]){R(s*150-24,0,48,98);P(s*150-26,98,s*150+26,98,s*150+14,134,s*150-14,134);for(const d of[-24,24])spire(s*150+d,92,8,52);R(s*254-12,0,24,84);spire(s*254,84,26,42);R(s*62-9,0,18,110);spire(s*62,110,20,64);}
+  R(-46,0,92,120);for(let k=-3;k<=3;k++)spire(k*15,116,6,30);dome(0,120,38,62);R(-7,178,14,18);spire(0,194,14,50);R(-.8,240,1.6,14);
+  c.fillStyle=q.ws;for(let k=-20;k<=20;k++){const x=k*12;R(x-2.4,12,4.8,17);R(x-2.4,37,4.8,14);}
+ },
+ function beograd(q){
+  R(-118,0,236,84);R(-84,84,168,36);for(const s of[-1,1]){dome(s*84,84,34,32);R(s*104-13,0,26,128);dome(s*104,128,14,20);cross(s*104,146,16);}
+  dome(0,112,62,34);R(-46,120,92,42);dome(0,162,50,58);cross(0,216,34);
+  c.fillStyle=q.ws;for(let k=-3;k<=3;k++)R(k*12-2.5,132,5,20);for(const x of[-60,0,60]){c.beginPath();c.arc(x,-46,15,Math.PI,0);c.lineTo(x+15,-14);c.lineTo(x-15,-14);c.fill();}
+  c.fillStyle=q.bs;c.save();c.translate(245,0);R(-34,0,28,214);R(6,0,34,250);R(-10,186,20,14);R(14,250,18,14);R(22,264,2,34);c.restore();
+ },
+ function sofia(q){
+  R(-150,0,300,66);R(-110,66,200,30);for(const x of[-118,-76,76,112]){dome(x,64,24,26);}
+  for(const x of[-58,52]){R(x-15,84,30,28);dome(x,112,18,22);cross(x,132,14);}
+  R(-36,96,72,40);dome(0,136,40,46);cross(0,180,26);
+  R(118,0,50,146);R(112,146,62,6);R(124,152,38,18);c.save();c.fillStyle=blendGold(q);dome(143,170,22,30);c.restore();cross(143,198,20);
+  c.fillStyle=q.ws;for(const x of[-120,-84,-48,-12,24,60]){c.beginPath();c.arc(x+6,-32,9,Math.PI,0);c.lineTo(x+15,-8);c.lineTo(x-3,-8);c.fill();}for(let k=-3;k<=3;k++)R(k*9-2,106,4,18);c.beginPath();c.arc(143,-112,10,Math.PI,0);c.lineTo(153,-84);c.lineTo(133,-84);c.fill();
+ },
+ function istanbul(q){
+  c.fillStyle=q.bs;P(-700,-30,-560,34,-300,52,0,60,300,48,900,30,900,-30);c.fillStyle=q.as;
+  c.save();c.translate(20,34);
+  R(-120,0,240,52);for(const x of[-96,-60,60,96])dome(x,52,19,20);dome(-52,60,44,36);dome(52,60,44,36);R(-62,52,124,24);dome(0,74,58,54);R(-1,126,2,20);
+  for(const[x,h]of[[-172,196],[-134,226],[134,226],[172,196]])pencil(x,h);
+  c.fillStyle=q.ws;for(let k=-5;k<=5;k++)R(k*9.5-2,79,4,9);c.restore();
+  c.fillStyle=q.as;c.save();c.translate(-330,26);R(-23,0,46,112);R(-27,92,54,9);R(-19,112,38,18);spire(0,130,46,54);R(-.8,184,1.6,12);c.restore();
+  c.save();c.translate(330,26);R(-60,0,120,40);dome(0,40,42,36);dome(-44,40,18,16);dome(44,40,18,16);pencil(-72,150);pencil(72,150);c.restore();
+ }
+];
+const blendGold=q=>css(blend([214,160,70],q.a0,.35));
+
+function ridge(par,p,seed,scale,height,base,color,soft,amp,extra=0){
+  c.fillStyle=color;c.beginPath();c.moveTo(0,G+2);
+  const st=Math.max(5,7*S);
+  for(let x=0;x<=W+st;x+=st){
+    const u=(x+p*pitch*par+extra)/(scale*S), n=noise(u,seed,soft)*.62+noise(u*2.3,seed+40,soft)*.26+noise(u*5.1,seed+80,soft)*.12;
+    c.lineTo(x,G-(base+n*height*amp(p+(x-cityX)/(pitch*Math.max(par,.6))))*S);
+  }
+  c.lineTo(W+st,G+2);c.closePath();c.fill();
+}
+const nearH=(x,p,off)=>{const u=(x+off)/(300*S);return (34+(noise(u,7,true)*62+noise(u*2.7,57,true)*16)*track(BANK,p+(x-cityX)/pitch))*S;};
+
+function tree(x,y,k,p){
+  const r=hash(k*5.3),h=(46+hash(k*9.1)*62)*S; c.beginPath();
+  if(p>1.3&&p<2.9||p>5.4&&p<6.3){const w=h*.23;c.moveTo(x-w,y);c.lineTo(x,y-h*1.15);c.lineTo(x+w,y);c.fill();}
+  else if(p>=6.3||r>.55){c.ellipse(x,y-h*.55,h*.13,h*.6,0,0,7);c.fill();}
+  else{c.ellipse(x,y-h*.62,h*.32,h*.36,0,0,7);c.fill();c.fillRect(x-1.5*S,y-h*.4,3*S,h*.45);}
+}
+
+function water(i,p,pal,t,sx,sunUp){
+  const x=cityX+(i-p)*pitch, L=x-(i===7?900:620)*S, Rr=i===7?W+10:x+620*S, top=G-138*S;
+  if(L>W||Rr<0)return;
+  const g=c.createLinearGradient(0,top,0,G);g.addColorStop(0,css(blend(pal.sky[3],pal.sky[1],.3)));g.addColorStop(1,css(blend(pal.sky[0],pal.near,.25)));
+  c.fillStyle=g;c.beginPath();c.moveTo(L,G);c.quadraticCurveTo(L+90*S,top,L+330*S,top);c.lineTo(i===7?Rr:Rr-330*S,top);if(i!==7)c.quadraticCurveTo(Rr-90*S,top,Rr,G);else c.lineTo(Rr,G);c.closePath();c.fill();
+  c.save();c.clip();
+  c.fillStyle=css(pal.sky[3]);
+  for(let k=0;k<64;k++){const y=top+(4+hash(k)*130)*S,w=(14+hash(k+3)*46)*S,xx=(hash(k+9)*(W+200)+Math.sin(t*.7+k)*7*S)-100;c.globalAlpha=.4;c.fillRect(xx,y,w,1.7*S);}
+  if(sunUp){c.fillStyle='#fff3cf';for(let k=0;k<17;k++){const y=top+(3+k*8)*S,w=(30+k*5+Math.sin(t*1.6+k*2.1)*14)*S;c.globalAlpha=.8;c.fillRect(sx-w/2+Math.sin(t+k*1.7)*7*S,y,w,3*S);}}
+  c.globalAlpha=1;
+  if(i===7){ // a ferry
+    const fx=x-215*S+Math.sin(t*.05)*60*S;c.translate(fx,top+27*S);c.scale(S*.95,S*.95);c.fillStyle=css(blend(pal.city,[20,40,50],.4));P(-62,0,62,0,74,15,-70,15);c.fillStyle='#fbeedb';R(-50,15,96,10);R(-38,25,66,9);c.fillStyle='#8e2b2b';R(-6,34,13,17);c.fillStyle=css(pal.city);for(let k=0;k<9;k++)R(-46+k*10,18,5,4);
+  }
+  c.restore();
+}
+
+function train(p,t,pal,nose,run){
+  const k=S*(tall?1.05:1.12), d=pal.dim, dark=[8,20,28];
+  const body=css(blend([146,40,40],dark,d)),low=css(blend([98,24,27],dark,d)),cream=css(blend([251,226,188],dark,d*.8)),roof=css(blend([52,56,62],dark,d)),iron=css(blend([30,34,38],dark,d*.6));
+  const lit=clamp(pal.lamp*1.15), glass=css(blend(blend(pal.sky[1],[20,50,60],.45),[255,214,140],lit));
+  const wheel=(x)=>{c.fillStyle=iron;c.beginPath();c.arc(x,-10,10,0,7);c.fill();c.strokeStyle=css(blend([150,140,125],dark,d));c.lineWidth=1.5;c.beginPath();c.arc(x,-10,6.8,0,7);const a=run/(10*k);for(let j=0;j<3;j++){const b=a+j*1.047;c.moveTo(x-6.8*Math.cos(b),-10-6.8*Math.sin(b));c.lineTo(x+6.8*Math.cos(b),-10+6.8*Math.sin(b));}c.stroke();};
+  const bogie=x=>{c.fillStyle=iron;c.fillRect(x-30,-19,60,8);wheel(x-19);wheel(x+19);};
+  c.save();c.translate(nose,G);c.scale(k,k);
+  if(pal.lamp>.3){ // headlamp
+    const g=c.createLinearGradient(-6,0,430,0),a=clamp((pal.lamp-.3)*.9)*.55;g.addColorStop(0,`rgba(255,226,160,${a})`);g.addColorStop(1,'rgba(255,226,160,0)');
+    c.fillStyle=g;c.beginPath();c.moveTo(-6,-34);c.lineTo(430,-86);c.lineTo(430,2);c.lineTo(-6,-28);c.fill();
+  }
+  const count=Math.ceil(nose/k/318)+1;
+  for(let n=count;n>=0;n--){
+    const bob=reduced.matches?0:Math.sin(t*5+n*1.9)*.5;
+    c.save();
+    if(n===0){
+      c.translate(0,bob);
+      c.fillStyle=low;c.beginPath();c.moveTo(-222,-18);c.lineTo(-4,-18);c.quadraticCurveTo(3,-24,0,-36);c.lineTo(-222,-36);c.fill();
+      c.fillStyle=body;c.beginPath();c.moveTo(-222,-34);c.lineTo(0,-34);c.bezierCurveTo(-2,-58,-20,-82,-52,-84);c.lineTo(-216,-84);c.quadraticCurveTo(-222,-84,-222,-78);c.closePath();c.fill();
+      c.fillStyle=cream;c.beginPath();c.moveTo(-222,-42);c.lineTo(-1.5,-42);c.lineTo(0,-35);c.lineTo(-222,-35);c.fill();
+      c.fillStyle=glass;c.beginPath();c.moveTo(-14,-60);c.quadraticCurveTo(-26,-77,-46,-78);c.lineTo(-46,-60);c.fill();c.fillRect(-72,-77,19,17);
+      c.fillStyle=low;for(let j=0;j<5;j++)c.fillRect(-196+j*22,-75,15,13);
+      c.fillStyle=roof;c.fillRect(-206,-88,150,5);c.strokeStyle=roof;c.lineWidth=2;c.beginPath();c.moveTo(-160,-88);c.lineTo(-138,-101);c.lineTo(-158,-114);c.moveTo(-170,-114);c.lineTo(-146,-114);c.stroke();
+      c.fillStyle='#fff3cf';c.beginPath();c.arc(-6,-31,4,0,7);c.fill();
+      c.translate(0,-bob);bogie(-52);bogie(-172);
+    }else{
+      c.translate(-228-(n-1)*318,bob);
+      const dining=n===2;
+      c.fillStyle=iron;c.fillRect(-312,-24,316,5);
+      c.fillStyle=roof;c.beginPath();c.moveTo(-310,-80);c.quadraticCurveTo(-306,-91,-292,-91);c.lineTo(-18,-91);c.quadraticCurveTo(-4,-91,0,-80);c.fill();
+      c.fillStyle=body;c.fillRect(-310,-81,310,61);c.fillStyle=low;c.fillRect(-310,-34,310,14);c.fillStyle=cream;c.fillRect(-310,-39,310,3.5);c.fillRect(-310,-78,310,2);
+      if(dining){for(let j=0;j<6;j++){const x=-282+j*43.5;c.fillStyle=glass;c.fillRect(x,-71,34,26);if(lit>.3){c.fillStyle='#a33b32';c.beginPath();c.moveTo(x+13,-54);c.lineTo(x+21,-54);c.lineTo(x+19,-60);c.lineTo(x+15,-60);c.fill();c.fillRect(x+16.4,-54,1.2,6);}c.fillStyle=low;c.fillRect(x+4,-48,26,3);
+          if(hash(j+4)>.35){c.beginPath();c.arc(x+7,-58,3.4,0,7);c.fill();c.fillRect(x+3,-55,8,9);}if(hash(j+14)>.5){c.beginPath();c.arc(x+28,-58,3.4,0,7);c.fill();c.fillRect(x+24,-55,8,9);}}}
+      else for(let j=0;j<9;j++){const x=-276+j*27.6,asleep=pal.lamp>.95&&hash(n*13+j)>.45;c.fillStyle=asleep?low:glass;c.fillRect(x,-70,18,24);if(!asleep&&hash(n*7+j*3)>.5){c.fillStyle=cream;c.globalAlpha=.7;c.fillRect(x,-70,18,9);c.globalAlpha=1;}}
+      c.fillStyle=low;for(const x of[-303,-17]){c.fillRect(x,-73,13,50);c.fillStyle=glass;c.fillRect(x+3,-69,7,16);c.fillStyle=low;}
+      c.translate(0,-bob);bogie(-262);bogie(-48);
+    }
+    c.restore();
+  }
+  c.restore();
+  if(pal.lamp>.4){ // window light on the ballast, fading under the engine
+    const end=nose-150*k;
+    for(let j=0;j<14;j++){const a=.32*pal.lamp*Math.pow(1-j/14,1.6),g=c.createLinearGradient(end-260*k,0,end,0);g.addColorStop(0,`rgba(255,213,138,${a})`);g.addColorStop(1,'rgba(255,213,138,0)');c.fillStyle=g;c.fillRect(0,G+(3+j*2)*S,Math.max(0,end),2*S+.3);}
+  }
+}
+
+function draw(p,t,intro){
+  const pal=palette(p), D=reduced.matches?0:t;
+  let g=c.createLinearGradient(0,0,0,G-40*S);
+  [0,.42,.8,1].forEach((o,i)=>g.addColorStop(o,css(pal.sky[i])));c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(pal.star>.02){c.fillStyle='#fdf3dc';for(let i=0;i<170;i++){const r=hash(i+.5);c.globalAlpha=pal.star*(.25+r*.75)*(1-hash(i+300)*.75);const z=r>.93?2.6:1.5;c.fillRect((hash(i+100)*W*1.1-p*22+W)%W,hash(i+300)*G*.8,z,z);}c.globalAlpha=1;}
+  const m=track(MOON,p);
+  if(m>0){const x=W*(tall?.8:.9),y=H*(tall?.44:.24)+(1-m)*60,r=31*S+6;c.globalAlpha=m;c.fillStyle='#fbeedb';c.beginPath();c.arc(x,y,r,-1.835,2.392);c.arc(x-r*.42,y-r*.12,r*.86,1.942,-1.385,true);c.fill();c.globalAlpha=1;}
+  const sx=W*track(SUNX,p),sy=G*Math.max(track(SUNY,p),tall?.5:0),sr=(tall?64:88)*S+10;
+  if(sy-sr<G){const low=clamp(sy/G*1.6-.6);g=c.createRadialGradient(sx,sy,sr*.8,sx,sy,sr*4.5);g.addColorStop(0,`rgba(255,226,160,${.5*low+.12})`);g.addColorStop(1,'rgba(255,226,160,0)');c.fillStyle=g;c.fillRect(0,0,W,G);c.fillStyle=css(blend([255,246,216],[255,222,140],low));c.beginPath();c.arc(sx,sy,sr,0,7);c.fill();}
+  const fade=1-clamp(p/.42);
+  if(fade>0){c.save();c.translate(hero.x,hero.y-p*H*.35);c.scale(hero.k,hero.k);c.fillStyle='#fbeedb';(tall?TALL:WIDE).forEach((l,i)=>{const e=smooth(clamp((intro-.15-i*.09)/.7));c.globalAlpha=fade*e;c.save();c.translate(0,(1-e)*16);c.fill(l);c.restore();});c.restore();}
+  const A=q=>track(PEAKS,q);
+  ridge(.3,p,3,330,330,42,css(blend(pal.far,pal.sky[3],.45)),false,A);
+  ridge(.42,p,19,230,215,40,css(pal.far),false,A);
+  ridge(.65,p,61,420,92,46,css(pal.hill),true,q=>track(BANK,q));
+  const bs=css(blend(pal.city,pal.hill,.55)),as=css(pal.city);
+  const wins=pal.lamp>.15?`rgba(255,213,138,${.25+pal.lamp*.7})`:css(blend(pal.city,pal.ground,.55));
+  for(const i of[4,7])if(Math.abs(p-i)<1.6)water(i,p,pal,D,sx,i===7&&p>6.5);
+  for(let i=0;i<8;i++){
+    const x=cityX+(i-p)*pitch+(tall&&i===0?W*.22:0); if(x<-900*S||x>W+900*S)continue;
+    const z=S*(tall?.92:1.06), y=G-(i===4||i===7?138:62)*S;
+    c.save();
+    if(i===4||i===7){c.beginPath();c.rect(0,0,W,y+1);c.clip();}
+    c.translate(x,y);c.scale(z,z);
+    if(i!==7){town(i,true,{a:as,b:bs,lamp:pal.lamp});}
+    c.fillStyle=as;const q={a:as,b:bs,as,bs,ws:wins,a0:pal.city,lamp:pal.lamp};MARKS[i](q,D);
+    town(i,false,{a:as,b:bs,lamp:pal.lamp});
+    c.restore();
+  }
+  const off=p*pitch*1.5+D*26, near=css(pal.near);
+  c.fillStyle=near;c.beginPath();c.moveTo(0,G+2);for(let x=0;x<=W+8;x+=8)c.lineTo(x,G-nearH(x,p,off));c.lineTo(W+8,G+2);c.fill();
+  const gap=74*S;for(let k=Math.floor(off/gap)-1;k<(off+W)/gap+1;k++){if(hash(k*3.7)<.45)continue;const x=k*gap-off+hash(k)*40*S,q=p+(x-cityX)/pitch,b=track(BANK,q);if(hash(k*1.9)>b*(Math.abs(q-Math.round(q))<.24?.3:1))continue;tree(x,G-nearH(x,p,off)+4*S,k,q);}
+  const run=p*pitch*2.2+D*150, sp=430*S, ph=176*S;
+  c.strokeStyle=near;c.fillStyle=near;c.lineWidth=1.3;
+  for(let k=Math.floor(run/sp)-1;k<(run+W)/sp+1;k++){const x=k*sp-run;c.fillRect(x-2.5*S,G-ph,5*S,ph);for(const[a,w]of[[8,26],[24,20]]){c.fillRect(x-w*S,G-ph+a*S,2*w*S,3*S);for(const s of[-1,1]){c.beginPath();c.moveTo(x+s*w*S,G-ph+a*S);c.quadraticCurveTo(x+s*w*S+sp/2,G-ph+(a+46)*S,x+s*w*S+sp,G-ph+a*S);c.stroke();}}}
+  c.fillStyle=css(pal.ground);c.fillRect(0,G,W,H-G);
+  const e=1-Math.pow(1-clamp((intro-.1)/3),3), nose=mix(-60*S,W*(tall?.9:.87),e);
+  train(p,D,pal,nose,run+e*W);
+  c.fillStyle=css(blend(pal.ground,pal.sky[2],.55));c.fillRect(0,G,W,2.6*S);
+}
+
+/* ---- scroll is the timetable ---- */
+const NAMES=['Paris','Strasbourg','München','Wien','Budapest','Beograd','София','İstanbul'];
+const MINS=[0,202,428,693,898,1113,1528,2063], KM=[0,440,810,1240,1500,1850,2260,2840];
+const stops=[...document.querySelectorAll('.stop')], list=document.querySelector('#route ol');
+NAMES.forEach((n,i)=>{const li=document.createElement('li');li.innerHTML=`<button type="button"><i></i><span>${n}</span></button>`;li.firstChild.onclick=()=>scrollTo({top:journey.offsetTop+i*seg(),behavior:reduced.matches?'auto':'smooth'});list.append(li);});
+const items=[...list.children];
+const seg=()=>(journey.offsetHeight-stage.offsetHeight)/7;
+const target=()=>{const r=clamp((scrollY-journey.offsetTop)/seg(),0,7),i=Math.min(6,Math.floor(r)),f=r-i;return i+mix(f,smooth(f),.8);};
+let cur=null,start=null,last=0,shown='';
+function hud(p){
+  stops.forEach((s,i)=>{const d=p-i,o=1-clamp((Math.abs(d)-.1)/.2);s.style.opacity=o;s.style.visibility=o>0?'visible':'hidden';s.style.transform=`translateX(${(-d*90).toFixed(1)}px)`;});
+  stage.classList.toggle('day',(p>2.62&&p<5.42)||p>6.62);
+  const i=Math.min(6,Math.floor(p)),f=p-i,m=17*60+12+mix(MINS[i],MINS[i+1],f)+(p>5.6?180:120),mm=Math.round(m);
+  const txt=String(Math.floor(mm/60)%24).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');
+  if(txt!==shown){shown=txt;$('time').textContent=txt;$('where').textContent=`Day ${1+Math.floor(mm/1440)}, ${Math.round(mix(KM[i],KM[i+1],f)).toLocaleString('en-GB')} km`;}
+  list.style.setProperty('--p',p/7);
+  items.forEach((el,k)=>{el.classList.toggle('past',p>=k-.03);const now=Math.round(p)===k;el.classList.toggle('now',now);now?el.firstChild.setAttribute('aria-current','step'):el.firstChild.removeAttribute('aria-current');});
+}
+function frame(ms){
+  requestAnimationFrame(frame);
+  if(stage.getBoundingClientRect().bottom<0)return;
+  const t=ms/1000; if(start===null)start=t;
+  const dt=Math.min(.1,t-last);last=t;
+  const g=target(); if(cur===null||reduced.matches)cur=g;else cur+=(g-cur)*(1-Math.exp(-dt*7)); if(Math.abs(g-cur)<.0004)cur=g;
+  hud(cur);draw(cur,t,reduced.matches?9:t-start);
+}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+
+/* ---- ticket ---- */
+const CABINS=[['Four berths','€149','7','23, lower'],['Sleeper for two','€289','4','11, lower'],['Room for one','€540','2','3']];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const nice=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const now=new Date(),soon=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+const year=soon>new Date(now.getFullYear(),9,20)?now.getFullYear()+1:now.getFullYear();
+const open=new Date(Math.max(soon,new Date(year,3,1)));
+$('date').min=iso(open);$('date').max=iso(new Date(year,9,20));$('date').value=iso(open);
+function ticket(){
+  const v=$('date').value;
+  if(v){const[y,m,d]=v.split('-').map(Number),a=new Date(y,m-1,d),b=new Date(y,m-1,d+2);$('d1').textContent=nice(a);$('d2').textContent=nice(b);}
+  const k=CABINS[+document.querySelector('[name=cabin]:checked').value];
+  $('tc').textContent=k[0];$('tp').textContent=k[1];$('tk').textContent=k[2];$('tb').textContent=k[3];
+  $('tn').textContent=$('name').value.trim()||'You';
+}
+$('sky').style.background='linear-gradient(90deg,'+KEYS.map(k=>`${css(blend(k[3],k[k[0]<3||k[0]>5?4:2],.35))} ${(k[0]/7*100).toFixed(1)}%`).join(',')+')';
+document.querySelectorAll('[name=cabin]').forEach(r=>r.addEventListener('change',ticket));
+$('form').addEventListener('input',ticket);
+$('form').addEventListener('submit',e=>{e.preventDefault();ticket();print();});
+ticket();
+})();
+</script>
+</body>
+</html>
